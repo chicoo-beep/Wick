@@ -27,6 +27,16 @@ export const PICKUP_TYPES = {
     color: 0xffc23c, respawn: 15,
     apply(player, weapons) { return weapons.addAmmo('shotgun', 8) ? '+8 SHELLS' : null; },
   },
+  ammo: {
+    color: 0x7dd34a, respawn: 20,
+    apply(player, weapons) {
+      const got = [
+        weapons.addAmmo('rifle', 60), weapons.addAmmo('minigun', 100),
+        weapons.addAmmo('sniper', 5), weapons.addAmmo('grenade', 3),
+      ].some(Boolean);
+      return got ? '+AMMO CRATE' : null;
+    },
+  },
   rockets: {
     color: 0xff3c3c, respawn: 35,
     apply(player, weapons) { return weapons.addAmmo('rocket', 2) ? '+2 ROCKETS' : null; },
@@ -49,6 +59,7 @@ export function createMesh(type) {
   if (type === 'health') { add(box, 0.6, 0.2, 0.2); add(box, 0.2, 0.6, 0.2); }
   else if (type === 'armor') { add(octa, 1, 1.3, 1); }
   else if (type === 'shells') { add(box, 0.45, 0.3, 0.3); }
+  else if (type === 'ammo') { add(box, 0.6, 0.35, 0.4); add(box, 0.62, 0.08, 0.42, 0, 0.12, 0); }
   else { add(cyl, 1, 1, 1, -0.12, 0, 0, 0.3); add(cyl, 1, 1, 1, 0.12, 0, 0, 0.3); }
   return g;
 }

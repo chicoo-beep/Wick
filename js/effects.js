@@ -90,12 +90,12 @@ export class Effects {
     this.sprite(this.smoke, pos, color, size, 2.2, life, _v, 0.55);
   }
 
-  tracer(from, to) {
+  tracer(from, to, width = 0.03) {
     const m = take(this.tracers);
     m.position.lerpVectors(from, to, 0.5);
     m.lookAt(to);
-    m.scale.set(0.03, 0.03, Math.max(0.01, from.distanceTo(to)));
-    m.userData.life = m.userData.max = 0.06;
+    m.scale.set(width, width, Math.max(0.01, from.distanceTo(to)));
+    m.userData.life = m.userData.max = width > 0.05 ? 0.25 : 0.06;   // thick sniper trails linger
     m.visible = true;
   }
 

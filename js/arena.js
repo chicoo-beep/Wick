@@ -46,6 +46,9 @@ export const PICKUP_SPOTS = [
   { type: 'shells',  at: [-8, 4, 28] },
   { type: 'shells',  at: [8, 4, -28] },
   { type: 'rockets', at: [0, 1, 0] },
+  { type: 'ammo',    at: [-24, 0, -12] },
+  { type: 'ammo',    at: [24, 0, 12] },
+  { type: 'ammo',    at: [0, 4, -30.5] },
 ];
 
 // Enemy spawn points [x, y, z]: ground corners and both balconies.

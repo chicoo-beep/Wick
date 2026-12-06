@@ -9,6 +9,7 @@ export class Input {
     this.mouseDY = 0;
     this.locked = false;
     this.mouseLeft = false;  // left button held
+    this.mouseRight = false; // right button held (zoom)
     this.wheel = 0;          // accumulated wheel steps
     this.onLockChange = null;
 
@@ -38,13 +39,21 @@ export class Input {
       this.mouseDY += e.movementY;
     });
 
-    addEventListener('mousedown', (e) => { if (this.locked && e.button === 0) this.mouseLeft = true; });
-    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouseLeft = false; });
+    addEventListener('mousedown', (e) => {
+      if (!this.locked) return;
+      if (e.button === 0) this.mouseLeft = true;
+      if (e.button === 2) this.mouseRight = true;
+    });
+    addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.mouseLeft = false;
+      if (e.button === 2) this.mouseRight = false;
+    });
+    addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
 
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
-      if (!this.locked) { this.keys.clear(); this.mouseLeft = false; }
+      if (!this.locked) { this.keys.clear(); this.mouseLeft = false; this.mouseRight = false; }
       if (this.onLockChange) this.onLockChange(this.locked);
     });
   }

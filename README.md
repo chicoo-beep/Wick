@@ -13,7 +13,9 @@ Plain HTML + JavaScript + [Three.js](https://threejs.org) (loaded from a CDN). N
 | Look / aim | Mouse (or touchpad / TrackPoint) |
 | Jump | Space |
 | Fire | Left mouse button or F |
-| Switch weapon | 1 Pistol · 2 Shotgun · 3 Rocket launcher, or mouse wheel |
+| Zoom (sniper rifle) | Right mouse button or Z |
+| Switch weapon | 1–7 (see below), or mouse wheel |
+| God mode | G (no damage + unlimited ammo; press again to turn off) |
 | Pause | Esc |
 
 Click the screen to start. The game locks the mouse pointer while you play; Esc releases it.
@@ -26,14 +28,18 @@ Click the screen to start. The game locks the mouse pointer while you play; Esc 
   they throw: strafe to dodge.
 - The green **jump pads** launch you onto the balconies. Grunts use the ramps to follow you.
 - **Pickups** respawn on a timer: green cross = health, blue crystal = armour, yellow box = shells,
-  red tubes = rockets (on the centre block).
+  green crate = ammo for rifle / minigun / sniper / grenades, red tubes = rockets (on the centre block).
 - Armour absorbs half of the damage you take. There is no fall damage.
 
-| Weapon | Ammo | Notes |
-|---|---|---|
-| Pistol | Unlimited | Accurate, hitscan |
-| Shotgun | Shells (max 40) | 10-pellet hitscan spread, deadly up close |
-| Rocket launcher | Rockets (max 10, rare) | Slow rocket, big splash damage |
+| Key | Weapon | Ammo | Notes |
+|---|---|---|---|
+| 1 | Pistol | Unlimited | Accurate, hitscan |
+| 2 | Shotgun | Shells (max 40) | 10-pellet spread, deadly up close |
+| 3 | Rocket launcher | Rockets (max 10, rare) | Slow rocket, big splash damage |
+| 4 | Assault rifle | 300 | Full-auto, accurate |
+| 5 | Minigun | 500 | Spins up for half a second, then shreds |
+| 6 | Sniper rifle | 30 | Right-click to zoom; one-shots and pierces up to 3 enemies |
+| 7 | Grenade launcher | 24 | Bouncing grenades, explode on contact or after 2 s |
 
 ## Run it locally
 

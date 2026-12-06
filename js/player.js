@@ -32,6 +32,8 @@ export const KEYS = {
   left:    ['KeyA', 'ArrowLeft', 'Numpad4'],
   right:   ['KeyD', 'ArrowRight', 'Numpad6'],
   jump:    ['Space'],
+  zoom:    ['KeyZ'],   // alternative to right mouse (sniper scope)
+  god:     ['KeyG'],   // toggle god mode
   fire:    ['KeyF'],   // alternative to left mouse (handy on a touchpad)
 };
 
@@ -52,6 +54,7 @@ export class Player {
     this.armor = 0;
     this.dead = false;
     this.hurtFlash = 0;   // 0..1, drives the red screen flash
+    this.god = false;     // god mode: no damage
   }
 
   reset(point, yaw) {
@@ -64,6 +67,7 @@ export class Player {
 
   takeDamage(amount) {
     if (this.dead) return;
+    if (this.god) { this.hurtFlash = Math.min(1, this.hurtFlash + 0.15); return; }
     const absorbed = Math.min(this.armor, amount * C.armorAbsorb);
     this.armor -= absorbed;
     this.health -= amount - absorbed;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Input } from './input.js';
-import { Player } from './player.js';
+import { Player, KEYS } from './player.js';
 import { buildArena, MOOD } from './arena.js';
 import { Effects } from './effects.js';
 import { EnemyManager } from './enemies.js';
@@ -24,7 +24,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = MOOD.exposure;
 
 const scene = new THREE.Scene();   // sky, fog and lights come from arena.js (MOOD)
-const camera = new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.05, 1000);
+const BASE_FOV = 90;
+const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth / innerHeight, 0.05, 1000);
 
 // --- game objects ---
 const input = new Input(canvas);
@@ -59,6 +60,8 @@ let state = 'menu';
 
 function restart() {
   score = 0;
+  camera.fov = BASE_FOV;
+  camera.updateProjectionMatrix();
   player.reset(arena.spawn, arena.spawnYaw);
   enemies.clear();
   effects.clear();
@@ -126,8 +129,15 @@ function frame(now) {
   const t = now / 1000;
 
   if (state === 'playing') {
+    // God mode toggle (G): no damage + unlimited ammo.
+    if (KEYS.god.some((k) => input.wasPressed(k))) {
+      player.god = !player.god;
+      weapons.infiniteAmmo = player.god;
+      hud.toast(player.god ? 'GOD MODE ON' : 'GOD MODE OFF', 0xf2b705);
+    }
     const m = input.consumeMouse();
-    player.look(m.x, m.y);
+    const sens = camera.fov / BASE_FOV;   // slower look while zoomed
+    player.look(m.x * sens, m.y * sens);
 
     acc += dt;
     let steps = 0;
@@ -159,6 +169,12 @@ function frame(now) {
   pickups.animate(t);
   if (state === 'playing') {
     weapons.update(dt, input, player);
+    // Sniper zoom: ease the field of view.
+    const targetFov = weapons.zoomed ? weapons.weapon.zoomFov : BASE_FOV;
+    if (Math.abs(camera.fov - targetFov) > 0.05) {
+      camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 18);
+      camera.updateProjectionMatrix();
+    }
     effects.update(dt);
     hud.update(dt, { player, weapons, wave: waves.wave, score });
     if (player.dead) gameOver();

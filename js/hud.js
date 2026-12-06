@@ -1,4 +1,6 @@
 // DOM HUD. Text is only written when a value changes, to keep frames cheap.
+import { WEAPONS } from './weapons.js';
+
 const $ = (id) => document.getElementById(id);
 
 export class Hud {
@@ -8,7 +10,16 @@ export class Hud {
       health: $('health'), armor: $('armor'), weapon: $('weapon-name'), ammo: $('ammo'),
       wave: $('wave'), score: $('score'),
     };
-    this.slots = [...document.querySelectorAll('#slots span')];
+    const slotBox = $('slots');
+    this.slots = WEAPONS.map((w, i) => {
+      const el = document.createElement('span');
+      el.textContent = String(i + 1);
+      el.title = w.name;
+      slotBox.appendChild(el);
+      return el;
+    });
+    this.scopeEl = $('scope');
+    this.godEl = $('god');
     this.banner = $('banner');
     this.toastEl = $('toast');
     this.hitEl = $('hitmarker');
@@ -53,14 +64,16 @@ export class Hud {
     const low = player.health <= 25;
     if (this.cache.low !== low) { this.cache.low = low; this.healthBox.classList.toggle('low', low); }
 
-    const slotKey = weapons.current + ':' + weapons.ammo.map((x) => (x > 0 ? 1 : 0)).join('');
+    const slotKey = weapons.current + ':' + weapons.infiniteAmmo + ':' + weapons.ammo.map((x) => (x > 0 ? 1 : 0)).join('');
     if (this.cache.slots !== slotKey) {
       this.cache.slots = slotKey;
       this.slots.forEach((s, i) => {
         s.classList.toggle('active', i === weapons.current);
-        s.classList.toggle('empty', weapons.ammo[i] <= 0);
+        s.classList.toggle('empty', weapons.ammo[i] <= 0 && !weapons.infiniteAmmo);
       });
     }
+    if (this.cache.zoom !== weapons.zoomed) { this.cache.zoom = weapons.zoomed; this.scopeEl.classList.toggle('on', weapons.zoomed); }
+    if (this.cache.god !== player.god) { this.cache.god = player.god; this.godEl.classList.toggle('on', player.god); }
 
     this.bannerT = Math.max(0, this.bannerT - dt);
     this.banner.style.opacity = Math.min(1, this.bannerT * 2);

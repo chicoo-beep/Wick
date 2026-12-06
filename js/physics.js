@@ -103,3 +103,28 @@ export function raycastWorld(o, d, maxDist, colliders) {
   }
   return best;
 }
+
+// Small bouncing ball (grenades). pos is the centre, r the half-size.
+// Reflects velocity on impact with `restitution`, adds friction on floor hits.
+export function bounceMove(pos, vel, r, colliders, dt, restitution) {
+  const dist = Math.max(Math.abs(vel.x), Math.abs(vel.y), Math.abs(vel.z)) * dt;
+  const steps = Math.max(1, Math.ceil(dist / 0.1));
+  const sdt = dt / steps;
+  for (let s = 0; s < steps; s++) {
+    for (const axis of AXES) {
+      const amt = vel[axis] * sdt;
+      if (amt === 0) continue;
+      pos[axis] += amt;
+      for (let i = 0; i < colliders.length; i++) {
+        const b = colliders[i];
+        if (pos.x - r >= b.max.x || pos.x + r <= b.min.x ||
+            pos.y - r >= b.max.y || pos.y + r <= b.min.y ||
+            pos.z - r >= b.max.z || pos.z + r <= b.min.z) continue;
+        pos[axis] = amt > 0 ? b.min[axis] - r - 1e-4 : b.max[axis] + r + 1e-4;
+        vel[axis] = -vel[axis] * restitution;
+        if (axis === 'y' && amt < 0) { vel.x *= 0.7; vel.z *= 0.7; if (Math.abs(vel.y) < 1) vel.y = 0; }
+        break;
+      }
+    }
+  }
+}

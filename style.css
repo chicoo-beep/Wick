@@ -39,20 +39,34 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; co
 }
 #toast { position: absolute; bottom: 130px; left: 0; right: 0; text-align: center; font-size: 22px; opacity: 0; }
 
-#vitals { position: absolute; left: 24px; bottom: 20px; display: flex; gap: 28px; }
+#vitals { position: absolute; left: 24px; bottom: 34px; display: flex; gap: 28px; }
 .stat span:last-child { font-size: 44px; line-height: 1; }
 #health-box span:last-child { color: #7dff9a; }
 #health-box.low span:last-child { color: #ff3a1a; animation: pulse .5s infinite alternate; }
 .stat.armor span:last-child { color: #7dbaff; }
 @keyframes pulse { to { opacity: .4; } }
 
-#weaponbox { position: absolute; right: 24px; bottom: 20px; text-align: right; }
+#weaponbox { position: absolute; right: 24px; bottom: 34px; text-align: right; }
 #slots span {
   display: inline-block; width: 26px; height: 26px; line-height: 24px; margin-left: 6px; text-align: center;
   border: 2px solid #fff6; border-radius: 4px; font-size: 14px; opacity: .7;
 }
 #slots span.active { border-color: #f2b705; color: #f2b705; opacity: 1; }
 #slots span.empty { opacity: .25; }
+#scope {
+  position: absolute; inset: 0; display: none;
+  background:
+    linear-gradient(#000c, #000c) center / 100% 1px no-repeat,
+    linear-gradient(#000c, #000c) center / 1px 100% no-repeat,
+    radial-gradient(circle at center, transparent 0 34vh, #000 34.3vh);
+}
+#scope.on { display: block; }
+#god {
+  position: absolute; top: 52px; left: 50%; transform: translateX(-50%); display: none;
+  font-size: 14px; letter-spacing: 4px; color: #111; background: #f2b705; padding: 3px 12px; border-radius: 3px;
+  text-shadow: none;
+}
+#god.on { display: block; }
 #weapon-name { margin-top: 6px; font-size: 14px; letter-spacing: 3px; opacity: .85; }
 #ammo { font-size: 44px; line-height: 1; color: #ffc23c; }
 

@@ -136,6 +136,27 @@ export class EnemyManager {
     return best ? { enemy: best, dist: bestDist } : null;
   }
 
+  // Every enemy along a ray (nearest first), within maxDist.
+  raycastAll(o, d, maxDist) {
+    const out = [];
+    for (const e of this.list) {
+      if (e.dead) continue;
+      const t = rayAABB(o, d, this.box(e), maxDist);
+      if (t < maxDist) out.push({ enemy: e, dist: t });
+    }
+    return out.sort((a, b) => a.dist - b.dist);
+  }
+
+  // Is a small sphere at p (radius r) touching any enemy?
+  touching(p, r) {
+    for (const e of this.list) {
+      if (e.spawnT > 0) continue;
+      const cy = Math.min(Math.max(p.y, e.pos.y), e.pos.y + e.T.height);
+      if (Math.hypot(p.x - e.pos.x, p.y - cy, p.z - e.pos.z) < r + e.T.radius) return true;
+    }
+    return false;
+  }
+
   damage(e, amount) {
     if (e.dead) return;
     e.hp -= amount;
