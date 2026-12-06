@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Input } from './input.js';
 import { Player } from './player.js';
-import { buildArena } from './arena.js';
+import { buildArena, MOOD } from './arena.js';
 import { Effects } from './effects.js';
 import { EnemyManager } from './enemies.js';
 import { Weapons } from './weapons.js';
@@ -18,9 +18,13 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.autoClear = false;  // world, then gun on top
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = MOOD.exposure;
 
 const scene = new THREE.Scene();   // sky, fog and lights come from arena.js (MOOD)
-const camera = new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.05, 1000);
 
 // --- game objects ---
 const input = new Input(canvas);
@@ -96,6 +100,19 @@ input.onLockChange = (locked) => {
 
 restart();
 
+// --- automatic quality: if FPS stays low while playing, drop shadows and resolution ---
+let lowQuality = false, slowTime = 0;
+function autoQuality(fps) {
+  if (lowQuality || state !== 'playing') return;
+  slowTime = fps < 45 ? slowTime + 0.5 : 0;
+  if (slowTime >= 3) {
+    lowQuality = true;
+    arena.setShadows(false);
+    renderer.setPixelRatio(1);
+    renderer.setSize(innerWidth, innerHeight);
+  }
+}
+
 // --- main loop ---
 const fpsEl = document.getElementById('fps');
 let fpsFrames = 0, fpsTime = 0;
@@ -132,6 +149,12 @@ function frame(now) {
   }
 
   player.applyToCamera(camera, state === 'playing' ? acc / FIXED_DT : 1);
+  if (effects.shake > 0) {   // explosion camera shake
+    const k = effects.shake * effects.shake;
+    camera.position.x += (Math.random() - 0.5) * 0.35 * k;
+    camera.position.y += (Math.random() - 0.5) * 0.35 * k;
+    camera.rotation.z += (Math.random() - 0.5) * 0.04 * k;
+  }
   arena.update(t);
   pickups.animate(t);
   if (state === 'playing') {
@@ -148,6 +171,11 @@ function frame(now) {
   input.endFrame();
 
   fpsFrames++; fpsTime += dt;
-  if (fpsTime >= 0.5) { fpsEl.textContent = `${Math.round(fpsFrames / fpsTime)} FPS`; fpsFrames = 0; fpsTime = 0; }
+  if (fpsTime >= 0.5) {
+    const fps = fpsFrames / fpsTime;
+    autoQuality(fps);
+    fpsEl.textContent = `${Math.round(fps)} FPS${lowQuality ? ' · LOW' : ''}`;
+    fpsFrames = 0; fpsTime = 0;
+  }
 }
 requestAnimationFrame(frame);

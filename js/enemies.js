@@ -8,12 +8,12 @@ import { NAV } from './arena.js';
 export const ENEMY_TYPES = {
   grunt: {
     hp: 60, speed: 8, accel: 40, radius: 0.45, height: 1.9, score: 100,
-    color: 0x8a2b1a, eyeColor: 0xff2200,
+    color: 0x4b5320, gearColor: 0x2b2f24, eyeColor: 0xff2a10,   // olive assault trooper, red visor
     meleeRange: 1.9, meleeDamage: 10, meleeWindup: 0.3, meleeCooldown: 1.0,
   },
   imp: {
     hp: 90, speed: 6, accel: 30, radius: 0.4, height: 1.7, score: 200,
-    color: 0xc8641e, eyeColor: 0xffdd33,
+    color: 0xb59a6a, gearColor: 0x6e5a3a, eyeColor: 0xffa020,   // desert grenadier, amber visor
     preferMin: 10, preferMax: 20,          // keeps this distance from the player
     fireWindup: 0.45, fireCooldown: [1.8, 3.0],
     fireballSpeed: 13, fireballDamage: 15, fireballRadius: 0.3,
@@ -26,23 +26,32 @@ export const ENEMY_TYPES = {
 // userData.bodyMat (optional) is flashed white when the enemy is hit.
 // ---------------------------------------------------------------------------
 const geoCache = {};
-const eyeGeo = new THREE.BoxGeometry(0.1, 0.06, 0.04);
-const eyeMats = {};
+const visorGeo = new THREE.BoxGeometry(0.34, 0.07, 0.06);
+const packGeo = new THREE.BoxGeometry(0.42, 0.5, 0.2);
+const helmetGeo = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+const gearMats = {};
+const visorMats = {};
 
 export function createMesh(type) {
   const T = ENEMY_TYPES[type];
   const g = new THREE.Group();
-  const geo = geoCache[type] ||= new THREE.CapsuleGeometry(T.radius, T.height - 2 * T.radius, 4, 10);
+  const r = T.radius;
+  const geo = geoCache[type] ||= new THREE.CapsuleGeometry(r, T.height - 2 * r, 4, 10);
   const bodyMat = new THREE.MeshLambertMaterial({ color: T.color });
-  const body = new THREE.Mesh(geo, bodyMat);
-  body.position.y = T.height / 2;
-  g.add(body);
-  const eyeMat = eyeMats[type] ||= new THREE.MeshBasicMaterial({ color: T.eyeColor });
-  for (const x of [-0.13, 0.13]) {
-    const eye = new THREE.Mesh(eyeGeo, eyeMat);
-    eye.position.set(x, T.height - 0.35, T.radius * 0.9);
-    g.add(eye);
-  }
+  const gear = gearMats[type] ||= new THREE.MeshLambertMaterial({ color: T.gearColor });
+  const visor = visorMats[type] ||= new THREE.MeshBasicMaterial({ color: T.eyeColor });
+  const add = (geom, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+    const m = new THREE.Mesh(geom, mat);
+    m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  };
+  add(geo, bodyMat, 0, T.height / 2, 0);                                        // body
+  add(helmetGeo, gear, 0, T.height - r * 0.9, 0, r * 1.12, r * 1.0, r * 1.12);  // helmet
+  add(visorGeo, visor, 0, T.height - 0.33, r * 0.92);                            // glowing visor
+  add(packGeo, gear, 0, T.height * 0.58, -r * 0.95);                             // backpack
+  add(packGeo, gear, 0, T.height * 0.55, r * 0.75, 1.9, 0.9, 0.6);               // chest vest
   g.userData.bodyMat = bodyMat;
   return g;
 }
@@ -158,10 +167,11 @@ export class EnemyManager {
 
   // Where to walk to reach the player (handles getting up to the balconies).
   navTarget(e, pp) {
-    if (pp.y > NAV.upperY && e.pos.y < NAV.upperY) {
+    if (pp.y > NAV.upperY) {
       const r = pp.z < 0 ? NAV.north : NAV.south;
-      const p = r.onRamp(e.pos) ? r.top : r.bottom;
-      return tmpB.set(p[0], 0, p[1]);
+      const nearFoot = Math.hypot(e.pos.x - r.bottom[0], e.pos.z - r.bottom[1]) < 2;
+      if (nearFoot || r.onRamp(e.pos)) return tmpB.set(r.top[0], 0, r.top[1]);   // climb all the way up
+      if (e.pos.y < NAV.upperY) return tmpB.set(r.bottom[0], 0, r.bottom[1]);    // go to the ramp
     }
     return tmpB.set(pp.x, 0, pp.z);
   }
@@ -221,14 +231,16 @@ export class EnemyManager {
           dir.divideScalar(len);
           e.hasLOS = raycastWorld(tmpA, dir, len, colliders) >= len - 0.3;
         }
+        e.noLosT = e.hasLOS ? 0 : (e.noLosT || 0) + dt;
         e.strafeT -= dt;
         if (e.strafeT <= 0) { e.strafeDir *= -1; e.strafeT = 1.5 + Math.random() * 1.5; }
         if (e.hasLOS) {
           if (dist < T.preferMin) { wx = -dx; wz = -dz; }
           else if (dist > T.preferMax) { wx = dx; wz = dz; }
           else { wx = -dz * e.strafeDir; wz = dx * e.strafeDir; }
-        } else if (dist < T.preferMax && Math.abs(dy) < NAV.upperY) {
+        } else if (e.noLosT < 2.5 && dist < T.preferMax && Math.abs(dy) < NAV.upperY) {
           // Close but blocked by cover: circle sideways (and back a bit) to find an angle.
+          // If that doesn't work within 2.5 s, fall through to hunting the player down.
           wx = -dz * e.strafeDir - dx * 0.3; wz = dx * e.strafeDir - dz * 0.3;
         } else {
           const tgt = this.navTarget(e, pp);

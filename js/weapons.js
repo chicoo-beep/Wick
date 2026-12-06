@@ -216,7 +216,8 @@ export class Weapons {
         hits.set(eh.enemy, (hits.get(eh.enemy) || 0) + w.damage);
         this.effects.puff(_end, 0xff2a10, 0.14);
       } else if (wd < RANGE) {
-        this.effects.puff(_end.addScaledVector(_dir, -0.05), 0xaaa49a, 0.12);
+        this.effects.puff(_end.addScaledVector(_dir, -0.05), 0xc8c0b0, 0.12);
+        this.effects.smokePuff(_end, 0xb8b0a0, 0.25, 0.5);
       }
     }
     for (const [e, dmg] of hits) this.enemies.damage(e, dmg);
@@ -259,8 +260,8 @@ export class Weapons {
       if (r.life <= 0) { this.explode(r, r.pos); continue; }
       r.trailT -= dt;
       if (r.trailT <= 0 && r.age > 0.05) {
-        r.trailT = 0.025;
-        this.effects.puff(_p.copy(r.pos).addScaledVector(r.dir, 0.3), 0x6a5a50, 0.12, 0.4);
+        r.trailT = 0.02;
+        this.effects.smokePuff(_p.copy(r.pos).addScaledVector(r.dir, 0.35), 0xb0aca6, 0.35, 0.9);
       }
     }
   }
@@ -269,8 +270,7 @@ export class Weapons {
     const P = WEAPONS[2].projectile;
     r.active = false;
     r.mesh.visible = false;
-    this.effects.explosion(at, P.radius);
-    this.effects.burst(at, 0xffa040, 10, 1.5, 0.35);
+    this.effects.explosion(at, P.radius, this.camera.position);
     if (this.enemies.splash(at, P.radius, P.splash) > 0 && this.onHit) this.onHit();
   }
 

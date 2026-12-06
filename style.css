@@ -27,15 +27,15 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; co
 }
 #wave {
   position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
-  font-size: 26px; letter-spacing: 4px; color: #ff7a3a;
+  font-size: 26px; letter-spacing: 4px; color: #f2b705;
 }
 #score-box { position: absolute; top: 14px; right: 22px; text-align: right; }
 #score { display: block; font-size: 30px; }
 .label { display: block; font-size: 12px; letter-spacing: 3px; opacity: .75; }
 #banner {
   position: absolute; top: 28%; left: 0; right: 0; text-align: center;
-  font-size: 56px; letter-spacing: 8px; color: #ff5a1f; opacity: 0;
-  text-shadow: 0 0 24px #ff5a1f99, 0 3px 6px #000;
+  font-size: 56px; letter-spacing: 8px; color: #f2b705; opacity: 0;
+  text-shadow: 0 0 24px #000a, 0 3px 6px #000;
 }
 #toast { position: absolute; bottom: 130px; left: 0; right: 0; text-align: center; font-size: 22px; opacity: 0; }
 
@@ -51,7 +51,7 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; co
   display: inline-block; width: 26px; height: 26px; line-height: 24px; margin-left: 6px; text-align: center;
   border: 2px solid #fff6; border-radius: 4px; font-size: 14px; opacity: .7;
 }
-#slots span.active { border-color: #ff5a1f; color: #ff5a1f; opacity: 1; }
+#slots span.active { border-color: #f2b705; color: #f2b705; opacity: 1; }
 #slots span.empty { opacity: .25; }
 #weapon-name { margin-top: 6px; font-size: 14px; letter-spacing: 3px; opacity: .85; }
 #ammo { font-size: 44px; line-height: 1; color: #ffc23c; }
@@ -64,16 +64,16 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; co
 /* ---------- Overlays ---------- */
 .overlay {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(10,0,0,.7); cursor: pointer;
+  background: rgba(12,16,22,.72); cursor: pointer;
 }
 #gameover { cursor: default; }
 .panel { text-align: center; }
-.panel h1 { font-size: 64px; letter-spacing: 12px; color: #ff5a1f; text-shadow: 0 0 20px #ff5a1f88; }
+.panel h1 { font-size: 64px; letter-spacing: 12px; color: #f2b705; text-shadow: 0 0 20px #f2b70566, 0 4px 0 #000; }
 .panel p { margin-top: 12px; font-size: 20px; }
 .panel .hint { font-size: 14px; opacity: .7; line-height: 1.6; }
 #final-score { font-size: 32px; font-weight: 800; }
 #restart {
   margin-top: 24px; padding: 12px 40px; font: 800 20px system-ui, sans-serif; letter-spacing: 4px;
-  color: #fff; background: #c8401a; border: 0; border-radius: 6px; cursor: pointer;
+  color: #fff; background: #c98f00; border: 0; border-radius: 6px; cursor: pointer;
 }
-#restart:hover { background: #ff5a1f; }
+#restart:hover { background: #f2b705; color: #111; }
