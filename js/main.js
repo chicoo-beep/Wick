@@ -60,6 +60,7 @@ function frame(now) {
     let steps = 0;
     while (acc >= FIXED_DT && steps < MAX_STEPS) {
       player.update(FIXED_DT, input, arena.colliders);
+      arena.checkJumpPads(player, FIXED_DT);
       acc -= FIXED_DT;
       steps++;
     }

@@ -60,8 +60,13 @@ export class Player {
     this.prevPos.copy(this.pos);
 
     // --- wish direction from WASD, relative to yaw ---
-    const f = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0);
-    const s = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
+    // Arrow keys and WASD both work.
+    const fwd = input.down('ArrowUp') || input.down('KeyW');
+    const back = input.down('ArrowDown') || input.down('KeyS');
+    const right = input.down('ArrowRight') || input.down('KeyD');
+    const left = input.down('ArrowLeft') || input.down('KeyA');
+    const f = (fwd ? 1 : 0) - (back ? 1 : 0);
+    const s = (right ? 1 : 0) - (left ? 1 : 0);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     let wx = -sin * f + cos * s;
     let wz = -cos * f - sin * s;
@@ -109,6 +114,14 @@ export class Player {
     this.eyeOffset *= Math.exp(-18 * dt);
 
     if (this.pos.y < C.killY) this.spawn(this.spawnPoint, this.spawnYaw);
+  }
+
+  // Jump pad / external launch: replaces velocity, cancels ground state.
+  launch(v) {
+    this.vel.copy(v);
+    this.onGround = false;
+    this.coyote = 0;
+    this.jumpBuf = 0;
   }
 
   // Place the camera at the interpolated eye position.

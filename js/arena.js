@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PLAYER_CFG } from './player.js';
 
 // Grey-box arena: 64 x 64 m, two height levels (ground y=0, balconies y=4),
 // two ramps, pillars and low walls for cover. Open sky.
@@ -22,6 +23,23 @@ import * as THREE from 'three';
 //   +------------------- SOUTH BALCONY (y=4) -------------------+
 //
 //   [] tall pillar   ==== / || low cover wall   ■ hop-up block   ## balcony pillar
+
+// Jump pads: where each pad sits and where it should land you.
+export const JUMP_PADS = [
+  { at: [20, -17],  land: [20, 4, -27.5] },   // north-east  -> north balcony
+  { at: [0, -18.5], land: [0, 4, -25.5] },    // centre-north -> north balcony
+  { at: [-20, 17],  land: [-20, 4, 27.5] },   // south-west  -> south balcony
+];
+const PAD_RADIUS = 1.3;
+const PAD_APEX = 2.8;      // how far above the landing height the arc peaks
+
+// Velocity that flies from `from` to `to` peaking PAD_APEX above the landing spot.
+function launchVelocity(from, to, g) {
+  const up = to.y + PAD_APEX - from.y;
+  const vy = Math.sqrt(2 * g * up);
+  const t = vy / g + Math.sqrt((2 * PAD_APEX) / g);
+  return new THREE.Vector3((to.x - from.x) / t, vy, (to.z - from.z) / t);
+}
 
 export const ARENA = {
   size: 64,
@@ -111,6 +129,7 @@ export const MOOD = {
   sun: { color: 0xffb07a, intensity: 1.1, pos: [10, 40, 5] },  // warm light from above
   lava: { color: 0xff5a10, pulse: 0.15 },                      // self-lit trim, no lights needed
   panel: { color: 0xff2a10 },                                  // glowing pillar panels
+  pad: { color: 0x30ffb0 },                                    // jump pads: cool green stands out on red
   pointLight: { color: 0xff4a1a, intensity: 70, distance: 26, height: 7, flicker: 0.2 },
 };
 
@@ -232,8 +251,53 @@ export function buildArena(scene) {
     lights.push(pl);
   }
 
+  // --- Jump pads ---
+  const padMat = new THREE.MeshBasicMaterial({ color: MOOD.pad.color });
+  const ringMat = new THREE.MeshBasicMaterial({ color: MOOD.pad.color });
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: MOOD.pad.color, transparent: true, opacity: 0.18,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const discGeo = new THREE.CylinderGeometry(PAD_RADIUS * 0.8, PAD_RADIUS * 0.8, 0.12, 24);
+  const ringGeo = new THREE.TorusGeometry(PAD_RADIUS, 0.09, 6, 32);
+  const beamGeo = new THREE.CylinderGeometry(PAD_RADIUS * 0.75, PAD_RADIUS, 3, 24, 1, true);
+  const pads = JUMP_PADS.map(({ at, land }) => {
+    const pos = new THREE.Vector3(at[0], 0, at[1]);
+    const group = new THREE.Group();
+    group.position.copy(pos);
+    const disc = new THREE.Mesh(discGeo, padMat);
+    disc.position.y = 0.06;
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.1;
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.y = 1.5;
+    group.add(disc, ring, beam);
+    scene.add(group);
+    const target = new THREE.Vector3(...land);
+    return { pos, beam, flash: 0, velocity: launchVelocity(pos, target, PLAYER_CFG.gravity) };
+  });
+
+  // Called every physics tick: launch the player if standing on a pad.
+  function checkJumpPads(player, dt) {
+    for (const p of pads) {
+      p.flash = Math.max(0, p.flash - dt * 3);
+      if (player.pos.y > 0.5 || player.vel.y > 0.1) continue;
+      const dx = player.pos.x - p.pos.x, dz = player.pos.z - p.pos.z;
+      if (dx * dx + dz * dz > PAD_RADIUS * PAD_RADIUS) continue;
+      player.launch(p.velocity);
+      p.flash = 1;
+    }
+  }
+
   const baseLava = new THREE.Color(MOOD.lava.color);
   function update(t) {
+    for (const p of pads) {
+      const k = 1 + 0.15 * Math.sin(t * 4) + p.flash * 1.2;   // breathing beam, bright flash on use
+      p.beam.scale.set(1, k, 1);
+      p.beam.position.y = 1.5 * k;
+    }
+    beamMat.opacity = 0.14 + 0.06 * Math.sin(t * 4);
     const k = 1 - MOOD.lava.pulse + MOOD.lava.pulse * (0.5 + 0.5 * Math.sin(t * 2.2));
     lavaMat.color.copy(baseLava).multiplyScalar(k);
     for (const pl of lights) {
@@ -246,6 +310,7 @@ export function buildArena(scene) {
   return {
     colliders: ctx.colliders,
     update,
+    checkJumpPads,
     spawn: new THREE.Vector3(0, 0, 18),
     spawnYaw: 0, // facing north
   };
