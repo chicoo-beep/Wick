@@ -1,6 +1,8 @@
 // Axis-aligned box collision. The world is a flat list of colliders:
 //   { min: {x,y,z}, max: {x,y,z} }
 // A body is described by its feet position, a horizontal radius and a height.
+// Ramps are built from thin stair boxes; bodies auto-step small ledges and
+// snap down onto them, so ramps feel smooth.
 
 const MAX_STEP = 0.2; // max distance moved per sub-step, prevents tunnelling
 
@@ -10,10 +12,20 @@ function overlaps(p, r, h, b) {
          p.z - r < b.max.z && p.z + r > b.min.z;
 }
 
+function anyOverlap(p, r, h, colliders) {
+  for (let i = 0; i < colliders.length; i++) if (overlaps(p, r, h, colliders[i])) return true;
+  return false;
+}
+
+const AXES = ['x', 'z', 'y'];
+
 // Moves pos by vel*dt, resolving collisions one axis at a time so the body
-// slides along walls. Mutates pos and vel. Returns { grounded, hitCeiling }.
-export function moveAndCollide(pos, vel, r, h, colliders, dt) {
-  const result = { grounded: false, hitCeiling: false };
+// slides along walls. Mutates pos and vel.
+// opts.stepHeight: ledges up to this height are climbed automatically.
+// Returns { grounded, hitCeiling, stepped } (stepped = total height climbed).
+export function moveAndCollide(pos, vel, r, h, colliders, dt, opts = {}) {
+  const stepHeight = opts.stepHeight || 0;
+  const result = { grounded: false, hitCeiling: false, stepped: 0 };
   const dist = Math.max(Math.abs(vel.x), Math.abs(vel.y), Math.abs(vel.z)) * dt;
   const steps = Math.max(1, Math.ceil(dist / MAX_STEP));
   const sdt = dt / steps;
@@ -29,11 +41,18 @@ export function moveAndCollide(pos, vel, r, h, colliders, dt) {
         if (axis === 'y') {
           if (amt < 0) { pos.y = b.max.y; result.grounded = true; }
           else { pos.y = b.min.y - h; result.hitCeiling = true; }
-        } else if (amt > 0) {
-          pos[axis] = b.min[axis] - r;
-        } else {
-          pos[axis] = b.max[axis] + r;
+          vel.y = 0;
+          continue;
         }
+        // Horizontal hit: try stepping up onto a low ledge first.
+        const rise = b.max.y - pos.y;
+        if (stepHeight > 0 && rise > 0 && rise <= stepHeight) {
+          const oldY = pos.y;
+          pos.y = b.max.y;
+          if (!anyOverlap(pos, r, h, colliders)) { result.stepped += rise; continue; }
+          pos.y = oldY;
+        }
+        pos[axis] = amt > 0 ? b.min[axis] - r : b.max[axis] + r;
         vel[axis] = 0;
       }
     }
@@ -41,4 +60,17 @@ export function moveAndCollide(pos, vel, r, h, colliders, dt) {
   return result;
 }
 
-const AXES = ['x', 'z', 'y'];
+// Finds the highest floor top under the body within maxDist below its feet.
+// Returns that y, or null if there is none.
+export function findGroundBelow(pos, r, colliders, maxDist) {
+  let best = null;
+  for (let i = 0; i < colliders.length; i++) {
+    const b = colliders[i];
+    if (pos.x - r >= b.max.x || pos.x + r <= b.min.x) continue;
+    if (pos.z - r >= b.max.z || pos.z + r <= b.min.z) continue;
+    const top = b.max.y;
+    if (top > pos.y + 1e-4 || top < pos.y - maxDist) continue;
+    if (best === null || top > best) best = top;
+  }
+  return best;
+}

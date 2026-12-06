@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { moveAndCollide } from './physics.js';
+import { moveAndCollide, findGroundBelow } from './physics.js';
 
 // Tuning — fast, snappy, Doom-style.
 export const PLAYER_CFG = {
@@ -14,6 +14,8 @@ export const PLAYER_CFG = {
   gravity: 26,
   coyoteTime: 0.1,     // can still jump shortly after leaving a ledge
   jumpBuffer: 0.12,    // jump pressed shortly before landing still counts
+  stepHeight: 0.35,    // ledges this high are climbed automatically (ramps are stairs)
+  snapDown: 0.35,      // stay glued to the ground when walking down ramps
   mouseSensitivity: 0.0022,
   killY: -40,          // fell out of the world -> respawn
 };
@@ -30,6 +32,7 @@ export class Player {
     this.onGround = false;
     this.coyote = 0;
     this.jumpBuf = 0;
+    this.eyeOffset = 0;   // smooths the camera over auto-steps
     this.spawnPoint = new THREE.Vector3();
     this.spawnYaw = 0;
   }
@@ -40,6 +43,7 @@ export class Player {
     this.pos.copy(point);
     this.prevPos.copy(point);
     this.vel.set(0, 0, 0);
+    this.eyeOffset = 0;
     this.yaw = yaw;
     this.pitch = 0;
   }
@@ -85,9 +89,24 @@ export class Player {
     }
 
     // --- gravity + collide ---
+    const wasGrounded = this.onGround;
     this.vel.y -= C.gravity * dt;
-    const res = moveAndCollide(this.pos, this.vel, C.radius, C.height, colliders, dt);
+    const res = moveAndCollide(this.pos, this.vel, C.radius, C.height, colliders, dt,
+      { stepHeight: wasGrounded ? C.stepHeight : 0 });
     this.onGround = res.grounded;
+    this.eyeOffset -= res.stepped;
+
+    // Walking down a ramp or off a small ledge: snap to the ground instead of hopping.
+    if (!this.onGround && wasGrounded && this.vel.y <= 0) {
+      const g = findGroundBelow(this.pos, C.radius, colliders, C.snapDown);
+      if (g !== null) {
+        this.eyeOffset += this.pos.y - g;
+        this.pos.y = g;
+        this.vel.y = 0;
+        this.onGround = true;
+      }
+    }
+    this.eyeOffset *= Math.exp(-18 * dt);
 
     if (this.pos.y < C.killY) this.spawn(this.spawnPoint, this.spawnYaw);
   }
@@ -95,7 +114,7 @@ export class Player {
   // Place the camera at the interpolated eye position.
   applyToCamera(camera, alpha) {
     camera.position.lerpVectors(this.prevPos, this.pos, alpha);
-    camera.position.y += C.eyeHeight;
+    camera.position.y += C.eyeHeight + this.eyeOffset;
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
   }
 
