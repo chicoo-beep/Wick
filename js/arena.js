@@ -58,6 +58,7 @@ function addBox(ctx, x, y, z, w, h, d, color) {
     min: { x: x - w / 2, y, z: z - d / 2 },
     max: { x: x + w / 2, y: y + h, z: z + d / 2 },
   });
+  return m;
 }
 
 // Ramp running along z between x0..x1, from zLow (y=0) up to zHigh (y=height).
@@ -90,65 +91,161 @@ function addRamp(ctx, x0, x1, zLow, zHigh, height, steps, color) {
   }
 }
 
-const GREY = {
-  floor: 0x4a4a4a,
-  wall: 0x6a6a6a,
-  upper: 0x5c5c5c,
-  ramp: 0x7a7a7a,
-  pillar: 0x8a8a8a,
-  cover: 0x767676,
+// ---------------------------------------------------------------------------
+// MOOD — every look-and-feel value in one place. Retune here (e.g. when Kenney
+// models arrive) without touching layout or gameplay code.
+// ---------------------------------------------------------------------------
+export const MOOD = {
+  sky: 0x1c0b07,
+  fog: { color: 0x1c0b07, near: 20, far: 85 },
+  colors: {
+    floorBase: '#2b2522',   // floor tile (canvas texture)
+    floorGrout: '#120e0c',
+    wall: 0x4a2c22,          // rust
+    upper: 0x3b2f2a,
+    ramp: 0x5a3a2c,
+    pillar: 0x3a3533,        // charcoal
+    cover: 0x5b3424,
+  },
+  hemi: { sky: 0xff7a4a, ground: 0x2a3348, intensity: 0.9 },   // red-orange above, blue-grey below
+  sun: { color: 0xffb07a, intensity: 1.1, pos: [10, 40, 5] },  // warm light from above
+  lava: { color: 0xff5a10, pulse: 0.15 },                      // self-lit trim, no lights needed
+  panel: { color: 0xff2a10 },                                  // glowing pillar panels
+  pointLight: { color: 0xff4a1a, intensity: 70, distance: 26, height: 7, flicker: 0.2 },
 };
+
+function makeFloorTexture() {
+  const N = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  g.fillStyle = MOOD.colors.floorBase;
+  g.fillRect(0, 0, N, N);
+  // grit
+  for (let i = 0; i < 900; i++) {
+    const v = Math.random() < 0.5 ? 0 : 255;
+    g.fillStyle = `rgba(${v},${v},${v},${Math.random() * 0.06})`;
+    g.fillRect(Math.random() * N, Math.random() * N, 2, 2);
+  }
+  // grout lines + a faint bevel
+  g.fillStyle = MOOD.colors.floorGrout;
+  g.fillRect(0, 0, N, 3);
+  g.fillRect(0, 0, 3, N);
+  g.fillStyle = 'rgba(255,255,255,0.05)';
+  g.fillRect(3, 3, N - 3, 2);
+  g.fillRect(3, 3, 2, N - 3);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+function applyLighting(scene) {
+  scene.background = new THREE.Color(MOOD.sky);
+  scene.fog = new THREE.Fog(MOOD.fog.color, MOOD.fog.near, MOOD.fog.far);
+  scene.add(new THREE.HemisphereLight(MOOD.hemi.sky, MOOD.hemi.ground, MOOD.hemi.intensity));
+  const sun = new THREE.DirectionalLight(MOOD.sun.color, MOOD.sun.intensity);
+  sun.position.set(...MOOD.sun.pos);
+  scene.add(sun);
+}
+
+// Visual-only box (no collider): lava trim, glowing panels.
+function addGlow(scene, material, x, y, z, w, h, d) {
+  const m = new THREE.Mesh(sharedBox, material);
+  m.scale.set(w, h, d);
+  m.position.set(x, y + h / 2, z);
+  return addStatic(scene, m);
+}
+
+const PILLARS = [[-10, -8], [10, -8], [-10, 8], [10, 8]];
 
 export function buildArena(scene) {
   const ctx = { scene, colliders: [] };
+  applyLighting(scene);
   const A = ARENA;
   const H = A.size / 2;                 // 32
   const U = A.upperY;
   const bz = H - A.balconyDepth;        // balcony inner edge, |z| = 24
 
   // Floor + outer walls
-  addBox(ctx, 0, -1, 0, A.size, 1, A.size, GREY.floor);
-  addBox(ctx, 0, 0, -H - 0.5, A.size + 2, A.wallHeight, 1, GREY.wall);
-  addBox(ctx, 0, 0,  H + 0.5, A.size + 2, A.wallHeight, 1, GREY.wall);
-  addBox(ctx, -H - 0.5, 0, 0, 1, A.wallHeight, A.size, GREY.wall);
-  addBox(ctx,  H + 0.5, 0, 0, 1, A.wallHeight, A.size, GREY.wall);
+  const floor = addBox(ctx, 0, -1, 0, A.size, 1, A.size, 0xffffff);
+  const floorTex = makeFloorTexture();
+  floorTex.repeat.set(A.size / 2, A.size / 2);   // 2 m tiles
+  floor.material = new THREE.MeshLambertMaterial({ map: floorTex });
+  addBox(ctx, 0, 0, -H - 0.5, A.size + 2, A.wallHeight, 1, MOOD.colors.wall);
+  addBox(ctx, 0, 0,  H + 0.5, A.size + 2, A.wallHeight, 1, MOOD.colors.wall);
+  addBox(ctx, -H - 0.5, 0, 0, 1, A.wallHeight, A.size, MOOD.colors.wall);
+  addBox(ctx,  H + 0.5, 0, 0, 1, A.wallHeight, A.size, MOOD.colors.wall);
 
   // Upper level: north and south balconies (solid blocks, top at y=4)
-  addBox(ctx, 0, 0, -(bz + H) / 2, A.size, U, A.balconyDepth, GREY.upper);
-  addBox(ctx, 0, 0,  (bz + H) / 2, A.size, U, A.balconyDepth, GREY.upper);
+  addBox(ctx, 0, 0, -(bz + H) / 2, A.size, U, A.balconyDepth, MOOD.colors.upper);
+  addBox(ctx, 0, 0,  (bz + H) / 2, A.size, U, A.balconyDepth, MOOD.colors.upper);
 
   // Ramps: west one climbs north, east one climbs south
   const rx = H - A.rampWidth;           // 27
-  addRamp(ctx, -H, -rx, -bz + A.rampLength, -bz, U, A.rampSteps, GREY.ramp);
-  addRamp(ctx,  rx,  H,  bz - A.rampLength,  bz, U, A.rampSteps, GREY.ramp);
+  addRamp(ctx, -H, -rx, -bz + A.rampLength, -bz, U, A.rampSteps, MOOD.colors.ramp);
+  addRamp(ctx,  rx,  H,  bz - A.rampLength,  bz, U, A.rampSteps, MOOD.colors.ramp);
 
   // Ground floor: 4 tall pillars
-  for (const [x, z] of [[-10, -8], [10, -8], [-10, 8], [10, 8]]) {
-    addBox(ctx, x, 0, z, 2.5, 8, 2.5, GREY.pillar);
+  for (const [x, z] of PILLARS) {
+    addBox(ctx, x, 0, z, 2.5, 8, 2.5, MOOD.colors.pillar);
   }
   // Ground floor: low cover walls (chest-high, ~2.2 m hides your body)
-  addBox(ctx, 0, 0, -13, 6, 2.2, 1, GREY.cover);
-  addBox(ctx, 0, 0,  13, 6, 2.2, 1, GREY.cover);
-  addBox(ctx, -18, 0, 0, 1, 2.2, 6, GREY.cover);
-  addBox(ctx,  18, 0, 0, 1, 2.2, 6, GREY.cover);
+  addBox(ctx, 0, 0, -13, 6, 2.2, 1, MOOD.colors.cover);
+  addBox(ctx, 0, 0,  13, 6, 2.2, 1, MOOD.colors.cover);
+  addBox(ctx, -18, 0, 0, 1, 2.2, 6, MOOD.colors.cover);
+  addBox(ctx,  18, 0, 0, 1, 2.2, 6, MOOD.colors.cover);
   // Centre hop-up block (1 m, jumpable)
-  addBox(ctx, 0, 0, 0, 3, 1, 3, GREY.cover);
+  addBox(ctx, 0, 0, 0, 3, 1, 3, MOOD.colors.cover);
 
   // Upper level cover: pillars and crates on both balconies
   for (const s of [-1, 1]) {
     const z = s * (H - 4);
-    addBox(ctx, -14, U, z, 1.5, 4, 1.5, GREY.pillar);
-    addBox(ctx,  14, U, z, 1.5, 4, 1.5, GREY.pillar);
-    addBox(ctx, 0, U, z, 3, 1.2, 2, GREY.cover);
+    addBox(ctx, -14, U, z, 1.5, 4, 1.5, MOOD.colors.pillar);
+    addBox(ctx,  14, U, z, 1.5, 4, 1.5, MOOD.colors.pillar);
+    addBox(ctx, 0, U, z, 3, 1.2, 2, MOOD.colors.cover);
   }
 
-  // Subtle grid on the ground floor helps you feel your speed.
-  const grid = new THREE.GridHelper(A.size, A.size / 2, 0x3c3c3c, 0x3c3c3c);
-  grid.position.y = 0.01;
-  scene.add(grid);
+  // --- Mood: lava trim (self-lit, cheap) ---
+  const lavaMat = new THREE.MeshBasicMaterial({ color: MOOD.lava.color });
+  const T = 0.25, P = 0.12;                         // trim height, how far it sticks out
+  addGlow(scene, lavaMat, -H + P / 2, 0, (bz - 8) / 2, P, T, bz + 8);   // west wall (stops at ramp)
+  addGlow(scene, lavaMat,  H - P / 2, 0, -(bz - 8) / 2, P, T, bz + 8);  // east wall
+  for (const s of [-1, 1]) {
+    const face = s * bz - s * P / 2;
+    addGlow(scene, lavaMat, 0, 0, face, 2 * rx, T, P);                 // base of balcony front
+    addGlow(scene, lavaMat, 0, U - 0.15, face, A.size, 0.15, P);       // glowing balcony lip
+  }
+
+  // --- Mood: glowing panels + a few point lights on the tall pillars ---
+  const panelMat = new THREE.MeshBasicMaterial({ color: MOOD.panel.color });
+  const L = MOOD.pointLight;
+  const lights = [];
+  for (const [x, z] of PILLARS) {
+    addGlow(scene, panelMat, x, 5, z, 2.62, 1.3, 1.6);   // sticks out on +-x faces
+    addGlow(scene, panelMat, x, 5, z, 1.6, 1.3, 2.62);   // sticks out on +-z faces
+    const pl = new THREE.PointLight(L.color, L.intensity, L.distance, 2);
+    pl.position.set(x, L.height, z);
+    pl.userData.phase = Math.random() * 10;
+    scene.add(pl);
+    lights.push(pl);
+  }
+
+  const baseLava = new THREE.Color(MOOD.lava.color);
+  function update(t) {
+    const k = 1 - MOOD.lava.pulse + MOOD.lava.pulse * (0.5 + 0.5 * Math.sin(t * 2.2));
+    lavaMat.color.copy(baseLava).multiplyScalar(k);
+    for (const pl of lights) {
+      const ph = pl.userData.phase;
+      const f = Math.sin(t * 7 + ph) * 0.5 + Math.sin(t * 13.3 + ph * 2) * 0.5;
+      pl.intensity = L.intensity * (1 + L.flicker * f);
+    }
+  }
 
   return {
     colliders: ctx.colliders,
+    update,
     spawn: new THREE.Vector3(0, 0, 18),
     spawnYaw: 0, // facing north
   };

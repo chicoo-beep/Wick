@@ -12,16 +12,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1a1412);
-scene.fog = new THREE.Fog(0x1a1412, 30, 90);
+const scene = new THREE.Scene();   // sky, fog and lights come from arena.js (MOOD)
 
 const camera = new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.05, 200);
-
-scene.add(new THREE.HemisphereLight(0xffeedd, 0x332222, 1.2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-sun.position.set(20, 40, 10);
-scene.add(sun);
 
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -75,6 +68,7 @@ function frame(now) {
     input.consumeMouse();
   }
 
+  arena.update(now / 1000);
   player.applyToCamera(camera, paused ? 1 : acc / FIXED_DT);
   renderer.render(scene, camera);
   input.endFrame();
