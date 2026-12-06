@@ -22,6 +22,15 @@ export const PLAYER_CFG = {
 
 const C = PLAYER_CFG;
 
+// Movement keys: WASD, arrow keys, and number-pad 8/4/6/2 all work.
+export const KEYS = {
+  forward: ['KeyW', 'ArrowUp', 'Numpad8'],
+  back:    ['KeyS', 'ArrowDown', 'Numpad2', 'Numpad5'],
+  left:    ['KeyA', 'ArrowLeft', 'Numpad4'],
+  right:   ['KeyD', 'ArrowRight', 'Numpad6'],
+  jump:    ['Space'],
+};
+
 export class Player {
   constructor() {
     this.pos = new THREE.Vector3();
@@ -60,11 +69,10 @@ export class Player {
     this.prevPos.copy(this.pos);
 
     // --- wish direction from WASD, relative to yaw ---
-    // Arrow keys and WASD both work.
-    const fwd = input.down('ArrowUp') || input.down('KeyW');
-    const back = input.down('ArrowDown') || input.down('KeyS');
-    const right = input.down('ArrowRight') || input.down('KeyD');
-    const left = input.down('ArrowLeft') || input.down('KeyA');
+    const fwd = input.anyDown(KEYS.forward);
+    const back = input.anyDown(KEYS.back);
+    const right = input.anyDown(KEYS.right);
+    const left = input.anyDown(KEYS.left);
     const f = (fwd ? 1 : 0) - (back ? 1 : 0);
     const s = (right ? 1 : 0) - (left ? 1 : 0);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
@@ -86,7 +94,7 @@ export class Player {
 
     // --- jumping (with coyote time + input buffer) ---
     this.coyote = this.onGround ? C.coyoteTime : Math.max(0, this.coyote - dt);
-    this.jumpBuf = input.down('Space') ? C.jumpBuffer : Math.max(0, this.jumpBuf - dt);
+    this.jumpBuf = input.anyDown(KEYS.jump) ? C.jumpBuffer : Math.max(0, this.jumpBuf - dt);
     if (this.jumpBuf > 0 && this.coyote > 0 && this.vel.y <= 0.01) {
       this.vel.y = C.jumpSpeed;
       this.jumpBuf = 0;

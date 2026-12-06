@@ -10,12 +10,22 @@ export class Input {
     this.locked = false;
     this.onLockChange = null;
 
+    // Each key is stored under both its physical code (e.g. 'KeyW', 'Numpad8')
+    // and its arrow name from e.key (e.g. 'ArrowUp'). Some laptops and number
+    // pads report arrows only one way, so checking both makes them work everywhere.
+    const names = (e) => {
+      const n = [e.code];
+      if (e.key && e.key.startsWith('Arrow') && e.key !== e.code) n.push(e.key);
+      return n;
+    };
     addEventListener('keydown', (e) => {
-      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); // no page scroll
-      if (!this.keys.has(e.code)) this.pressed.add(e.code);
-      this.keys.add(e.code);
+      if (e.code === 'Space' || (e.key && e.key.startsWith('Arrow'))) e.preventDefault(); // no page scroll
+      for (const n of names(e)) {
+        if (!this.keys.has(n)) this.pressed.add(n);
+        this.keys.add(n);
+      }
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('keyup', (e) => { for (const n of names(e)) this.keys.delete(n); });
     addEventListener('blur', () => this.keys.clear());
 
     addEventListener('mousemove', (e) => {
@@ -39,6 +49,10 @@ export class Input {
   }
 
   down(code) { return this.keys.has(code); }
+  anyDown(codes) {
+    for (let i = 0; i < codes.length; i++) if (this.keys.has(codes[i])) return true;
+    return false;
+  }
   wasPressed(code) { return this.pressed.has(code); }
 
   consumeMouse() {
