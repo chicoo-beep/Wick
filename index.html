@@ -16,13 +16,46 @@
 <body>
   <canvas id="game"></canvas>
 
-  <div id="debug"></div>
+  <div id="hud" class="hidden">
+    <div id="damage"></div>
+    <div id="crosshair"></div>
+    <div id="hitmarker">✕</div>
+
+    <div id="wave">GET READY</div>
+    <div id="score-box"><span class="label">SCORE</span><span id="score">0</span></div>
+    <div id="banner"></div>
+    <div id="toast"></div>
+
+    <div id="vitals">
+      <div id="health-box" class="stat"><span class="label">HEALTH</span><span id="health">100</span></div>
+      <div class="stat armor"><span class="label">ARMOUR</span><span id="armor">0</span></div>
+    </div>
+
+    <div id="weaponbox">
+      <div id="slots"><span>1</span><span>2</span><span>3</span></div>
+      <div id="weapon-name">PISTOL</div>
+      <div id="ammo">∞</div>
+    </div>
+  </div>
+
+  <div id="fps"></div>
 
   <div id="overlay" class="overlay">
     <div class="panel">
       <h1>WICK</h1>
       <p id="overlay-msg">Click to play</p>
-      <p class="hint" id="build">build 3b · Arrow keys / WASD move · Mouse look · Space jump · Esc pause</p>
+      <p class="hint">Arrows / WASD move · Mouse look · Space jump<br>
+        Left click or F fire · 1 2 3 or wheel switch weapon · Esc pause</p>
+      <p class="hint" id="build">build 4</p>
+    </div>
+  </div>
+
+  <div id="gameover" class="overlay hidden">
+    <div class="panel">
+      <h1>YOU DIED</h1>
+      <p id="final-score"></p>
+      <p id="final-wave" class="hint"></p>
+      <button id="restart">RESTART</button>
     </div>
   </div>
 

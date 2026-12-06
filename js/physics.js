@@ -74,3 +74,32 @@ export function findGroundBelow(pos, r, colliders, maxDist) {
   }
   return best;
 }
+
+// Ray vs box (slab method). d must be normalized. Returns hit distance or Infinity.
+export function rayAABB(o, d, b, maxDist) {
+  let tmin = 0, tmax = maxDist;
+  for (let a = 0; a < 3; a++) {
+    const k = a === 0 ? 'x' : a === 1 ? 'y' : 'z';
+    const od = o[k], dd = d[k];
+    if (Math.abs(dd) < 1e-9) {
+      if (od < b.min[k] || od > b.max[k]) return Infinity;
+    } else {
+      let t1 = (b.min[k] - od) / dd, t2 = (b.max[k] - od) / dd;
+      if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return Infinity;
+    }
+  }
+  return tmin;
+}
+
+// Distance along the ray to the first world collider, or maxDist if nothing is hit.
+export function raycastWorld(o, d, maxDist, colliders) {
+  let best = maxDist;
+  for (let i = 0; i < colliders.length; i++) {
+    const t = rayAABB(o, d, colliders[i], best);
+    if (t < best) best = t;
+  }
+  return best;
+}

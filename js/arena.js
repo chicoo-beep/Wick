@@ -31,6 +31,35 @@ export const JUMP_PADS = [
   { at: [-20, 17],  land: [-20, 4, 27.5] },   // south-west  -> south balcony
 ];
 const PAD_RADIUS = 1.3;
+
+// Pickup spots [x, y, z]. Rockets sit on the centre block: high risk, high reward.
+export const PICKUP_SPOTS = [
+  { type: 'health',  at: [-24, 0, 2] },
+  { type: 'health',  at: [24, 0, -2] },
+  { type: 'health',  at: [-22, 4, -28] },
+  { type: 'health',  at: [22, 4, 28] },
+  { type: 'armor',   at: [0, 0, -8] },
+  { type: 'armor',   at: [0, 4, 30.5] },
+  { type: 'shells',  at: [-12, 0, 4] },
+  { type: 'shells',  at: [12, 0, -4] },
+  { type: 'shells',  at: [-8, 4, 28] },
+  { type: 'shells',  at: [8, 4, -28] },
+  { type: 'rockets', at: [0, 1, 0] },
+];
+
+// Enemy spawn points [x, y, z]: ground corners and both balconies.
+export const SPAWN_POINTS = [
+  [-24, 0, -18], [24, 0, -21], [-25, 0, 20], [24, 0, 18], [-8, 0, -21], [8, 0, 21],
+  [-24, 4, -28], [24, 4, -28], [-24, 4, 28], [24, 4, 28], [-6, 4, -28], [6, 4, 28],
+];
+
+// Simple navigation: to reach a balcony from the ground, walk to the bottom of
+// its ramp, then up to the top. North balcony = west ramp, south = east ramp.
+export const NAV = {
+  upperY: 3.5,   // above this an enemy/player counts as "on the upper level"
+  north: { bottom: [-29.5, -5], top: [-29.5, -27], onRamp: (p) => p.x < -26.6 && p.z < -6 },
+  south: { bottom: [29.5, 5],   top: [29.5, 27],   onRamp: (p) => p.x > 26.6 && p.z > 6 },
+};
 const PAD_APEX = 2.8;      // how far above the landing height the arc peaks
 
 // Velocity that flies from `from` to `to` peaking PAD_APEX above the landing spot.

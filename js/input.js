@@ -8,6 +8,8 @@ export class Input {
     this.mouseDX = 0;
     this.mouseDY = 0;
     this.locked = false;
+    this.mouseLeft = false;  // left button held
+    this.wheel = 0;          // accumulated wheel steps
     this.onLockChange = null;
 
     // Each key is stored under both its physical code (e.g. 'KeyW', 'Numpad8')
@@ -36,9 +38,13 @@ export class Input {
       this.mouseDY += e.movementY;
     });
 
+    addEventListener('mousedown', (e) => { if (this.locked && e.button === 0) this.mouseLeft = true; });
+    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouseLeft = false; });
+    addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
+
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
-      if (!this.locked) this.keys.clear();
+      if (!this.locked) { this.keys.clear(); this.mouseLeft = false; }
       if (this.onLockChange) this.onLockChange(this.locked);
     });
   }
@@ -60,6 +66,8 @@ export class Input {
     this.mouseDX = this.mouseDY = 0;
     return d;
   }
+
+  consumeWheel() { const w = this.wheel; this.wheel = 0; return w; }
 
   endFrame() { this.pressed.clear(); }
 }

@@ -1,0 +1,91 @@
+# Wick
+
+A fast, single-player arena shooter in the spirit of Doom Eternal that runs in the browser.
+Plain HTML + JavaScript + [Three.js](https://threejs.org) (loaded from a CDN). No build step.
+
+**Play:** https://chicoo-beep.github.io/Wick/
+
+## Controls
+
+| Action | Keys |
+|---|---|
+| Move | Arrow keys or W A S D |
+| Look / aim | Mouse (or touchpad / TrackPoint) |
+| Jump | Space |
+| Fire | Left mouse button or F |
+| Switch weapon | 1 Pistol · 2 Shotgun · 3 Rocket launcher, or mouse wheel |
+| Pause | Esc |
+
+Click the screen to start. The game locks the mouse pointer while you play; Esc releases it.
+
+## How to play
+
+- Enemies come in **waves**. Each wave has more of them. Clear a wave for a score bonus.
+- **Grunts** (dark red) run at you and hit hard up close.
+- **Imps** (orange, yellow eyes) keep their distance and throw slow fireballs. They stop and glow just before
+  they throw: strafe to dodge.
+- The green **jump pads** launch you onto the balconies. Grunts use the ramps to follow you.
+- **Pickups** respawn on a timer: green cross = health, blue crystal = armour, yellow box = shells,
+  red tubes = rockets (on the centre block).
+- Armour absorbs half of the damage you take. There is no fall damage.
+
+| Weapon | Ammo | Notes |
+|---|---|---|
+| Pistol | Unlimited | Accurate, hitscan |
+| Shotgun | Shells (max 40) | 10-pellet hitscan spread, deadly up close |
+| Rocket launcher | Rockets (max 10, rare) | Slow rocket, big splash damage |
+
+## Run it locally
+
+ES modules don't load from `file://`, so serve the folder with any static web server:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Turn on GitHub Pages
+
+1. On GitHub, open the repo, then **Settings → Pages**.
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+3. Choose branch **main** and folder **/ (root)**, then click **Save**.
+4. After 1–2 minutes the game is live at `https://<your-user>.github.io/<repo-name>/`
+   (the repo name is case-sensitive).
+
+After each push to `main`, Pages redeploys automatically. Hard-refresh (Ctrl+Shift+R) to skip the browser cache.
+
+## Code layout
+
+```
+index.html      HUD markup, start / game-over screens, import map for Three.js
+style.css       HUD and overlay styling
+js/
+├─ main.js      renderer, game states, fixed 120 Hz physics loop
+├─ input.js     keyboard, mouse, Pointer Lock
+├─ physics.js   box collision with wall sliding, step-up, raycasts
+├─ player.js    movement, health, armour        (tuning: PLAYER_CFG, KEYS)
+├─ arena.js     level, mood, jump pads, pickup and spawn spots   (MOOD, ARENA, JUMP_PADS)
+├─ effects.js   pooled tracers, puffs, explosions
+├─ weapons.js   pistol, shotgun, rocket launcher, first-person gun   (WEAPONS)
+├─ enemies.js   grunt and imp AI, fireballs      (ENEMY_TYPES)
+├─ pickups.js   health, armour, ammo on respawn timers   (PICKUP_TYPES)
+├─ waves.js     wave sizes and spawning          (WAVE_CFG, waveComposition)
+└─ hud.js       HUD updates
+```
+
+All tuning values are plain objects at the top of each file.
+
+## Swapping in Kenney.nl models later
+
+Each kind of object is built by one small factory function. Replace its body to load a `.glb`
+(e.g. with `GLTFLoader` from `three/addons/loaders/GLTFLoader.js`) and return the loaded scene:
+
+| What | Function |
+|---|---|
+| Enemies | `createMesh(type)` in `js/enemies.js` (origin at the feet, facing +z) |
+| First-person guns | `createViewModel(id)` in `js/weapons.js` |
+| Pickups | `createMesh(type)` in `js/pickups.js` |
+| Arena boxes | `addBox()` / `addRamp()` in `js/arena.js` (collision boxes stay the same) |
+
+Gameplay code never touches meshes directly beyond position and rotation, so the AI and physics don't change.

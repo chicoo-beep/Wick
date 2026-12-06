@@ -18,6 +18,9 @@ export const PLAYER_CFG = {
   snapDown: 0.35,      // stay glued to the ground when walking down ramps
   mouseSensitivity: 0.0022,
   killY: -40,          // fell out of the world -> respawn
+  maxHealth: 100,
+  maxArmor: 100,
+  armorAbsorb: 0.5,    // armour soaks up this share of incoming damage
 };
 
 const C = PLAYER_CFG;
@@ -29,6 +32,7 @@ export const KEYS = {
   left:    ['KeyA', 'ArrowLeft', 'Numpad4'],
   right:   ['KeyD', 'ArrowRight', 'Numpad6'],
   jump:    ['Space'],
+  fire:    ['KeyF'],   // alternative to left mouse (handy on a touchpad)
 };
 
 export class Player {
@@ -44,7 +48,30 @@ export class Player {
     this.eyeOffset = 0;   // smooths the camera over auto-steps
     this.spawnPoint = new THREE.Vector3();
     this.spawnYaw = 0;
+    this.health = C.maxHealth;
+    this.armor = 0;
+    this.dead = false;
+    this.hurtFlash = 0;   // 0..1, drives the red screen flash
   }
+
+  reset(point, yaw) {
+    this.health = C.maxHealth;
+    this.armor = 0;
+    this.dead = false;
+    this.hurtFlash = 0;
+    this.spawn(point, yaw);
+  }
+
+  takeDamage(amount) {
+    if (this.dead) return;
+    const absorbed = Math.min(this.armor, amount * C.armorAbsorb);
+    this.armor -= absorbed;
+    this.health -= amount - absorbed;
+    this.hurtFlash = Math.min(1, this.hurtFlash + 0.5 + amount / 40);
+    if (this.health <= 0) { this.health = 0; this.dead = true; }
+  }
+
+  eyePosition(out) { return out.set(this.pos.x, this.pos.y + C.eyeHeight, this.pos.z); }
 
   spawn(point, yaw = 0) {
     this.spawnPoint.copy(point);
@@ -67,6 +94,7 @@ export class Player {
   // Fixed-timestep update.
   update(dt, input, colliders) {
     this.prevPos.copy(this.pos);
+    this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2);
 
     // --- wish direction from WASD, relative to yaw ---
     const fwd = input.anyDown(KEYS.forward);

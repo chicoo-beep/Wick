@@ -1,21 +1,79 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
-body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #eee; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #eee; user-select: none; }
 #game { display: block; width: 100vw; height: 100vh; }
+.hidden { display: none !important; }
 
-#debug {
-  position: fixed; top: 8px; left: 8px;
-  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
-  color: #9f9; background: rgba(0,0,0,.45); padding: 4px 8px; border-radius: 4px;
-  pointer-events: none; white-space: pre;
+/* ---------- HUD ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; font-weight: 800; text-shadow: 0 2px 4px #000c; }
+#damage {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, #c00000 100%);
+}
+#crosshair {
+  position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #0008, 0 0 6px #ff5a1f;
+}
+#crosshair::before, #crosshair::after {
+  content: ""; position: absolute; background: #fffc;
+}
+#crosshair::before { left: -12px; top: 2px; width: 30px; height: 2px;
+  background: linear-gradient(90deg, #fffc 0 8px, transparent 8px 22px, #fffc 22px); }
+#crosshair::after { top: -12px; left: 2px; width: 2px; height: 30px;
+  background: linear-gradient(180deg, #fffc 0 8px, transparent 8px 22px, #fffc 22px); }
+#hitmarker {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-size: 34px; color: #ff3a1a; opacity: 0;
+}
+#wave {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  font-size: 26px; letter-spacing: 4px; color: #ff7a3a;
+}
+#score-box { position: absolute; top: 14px; right: 22px; text-align: right; }
+#score { display: block; font-size: 30px; }
+.label { display: block; font-size: 12px; letter-spacing: 3px; opacity: .75; }
+#banner {
+  position: absolute; top: 28%; left: 0; right: 0; text-align: center;
+  font-size: 56px; letter-spacing: 8px; color: #ff5a1f; opacity: 0;
+  text-shadow: 0 0 24px #ff5a1f99, 0 3px 6px #000;
+}
+#toast { position: absolute; bottom: 130px; left: 0; right: 0; text-align: center; font-size: 22px; opacity: 0; }
+
+#vitals { position: absolute; left: 24px; bottom: 20px; display: flex; gap: 28px; }
+.stat span:last-child { font-size: 44px; line-height: 1; }
+#health-box span:last-child { color: #7dff9a; }
+#health-box.low span:last-child { color: #ff3a1a; animation: pulse .5s infinite alternate; }
+.stat.armor span:last-child { color: #7dbaff; }
+@keyframes pulse { to { opacity: .4; } }
+
+#weaponbox { position: absolute; right: 24px; bottom: 20px; text-align: right; }
+#slots span {
+  display: inline-block; width: 26px; height: 26px; line-height: 24px; margin-left: 6px; text-align: center;
+  border: 2px solid #fff6; border-radius: 4px; font-size: 14px; opacity: .7;
+}
+#slots span.active { border-color: #ff5a1f; color: #ff5a1f; opacity: 1; }
+#slots span.empty { opacity: .25; }
+#weapon-name { margin-top: 6px; font-size: 14px; letter-spacing: 3px; opacity: .85; }
+#ammo { font-size: 44px; line-height: 1; color: #ffc23c; }
+
+#fps {
+  position: fixed; top: 8px; left: 8px; font: 11px ui-monospace, Menlo, Consolas, monospace;
+  color: #9f9a; pointer-events: none;
 }
 
+/* ---------- Overlays ---------- */
 .overlay {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(0,0,0,.6); cursor: pointer;
+  background: rgba(10,0,0,.7); cursor: pointer;
 }
-.overlay.hidden { display: none; }
+#gameover { cursor: default; }
 .panel { text-align: center; }
 .panel h1 { font-size: 64px; letter-spacing: 12px; color: #ff5a1f; text-shadow: 0 0 20px #ff5a1f88; }
 .panel p { margin-top: 12px; font-size: 20px; }
-.panel .hint { font-size: 14px; opacity: .7; }
+.panel .hint { font-size: 14px; opacity: .7; line-height: 1.6; }
+#final-score { font-size: 32px; font-weight: 800; }
+#restart {
+  margin-top: 24px; padding: 12px 40px; font: 800 20px system-ui, sans-serif; letter-spacing: 4px;
+  color: #fff; background: #c8401a; border: 0; border-radius: 6px; cursor: pointer;
+}
+#restart:hover { background: #ff5a1f; }
