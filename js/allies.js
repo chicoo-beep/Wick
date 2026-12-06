@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { raycastWorld } from './physics.js';
+import { sound } from './audio.js';
 
 // ---------------------------------------------------------------------------
 // Friendly machines: hovering robot drones that follow you and shoot, and
@@ -126,7 +127,8 @@ export class Allies {
     return best;
   }
 
-  shoot(from, target, point, damage) {
+  shoot(from, target, point, damage, kind) {
+    if (kind === 'drone') sound.droneShot(from); else sound.sentryShot(from);
     this.effects.tracer(from, point, 0.025);
     this.effects.puff(point, 0x30e0ff, 0.1);
     this.enemies.damage(target, damage);
@@ -146,6 +148,7 @@ export class Allies {
     this.effects.burst(mesh.position, CYAN, 10, 1, 0.2);
     this.sentries.push({ mesh, life: ALLY_CFG.sentry.life, fireT: 0, scanT: 0, target: null, point: new THREE.Vector3() });
     this.sentryCooldown = ALLY_CFG.sentry.cooldown;
+    sound.deploy();
     return true;
   }
 
@@ -174,7 +177,7 @@ export class Allies {
           if (d.fireT <= 0) {
             d.fireT = D.fireInterval;
             _muzzle.copy(d.mesh.position).y -= 0.2;
-            this.shoot(_muzzle, d.target, d.point, D.damage);
+            this.shoot(_muzzle, d.target, d.point, D.damage, 'drone');
           }
         } else {
           d.target = null;
@@ -203,7 +206,7 @@ export class Allies {
         s.fireT -= dt;
         if (s.fireT <= 0) {
           s.fireT = S.fireInterval;
-          this.shoot(_muzzle, s.target, s.point, S.damage);
+          this.shoot(_muzzle, s.target, s.point, S.damage, 'sentry');
         }
       } else {
         s.target = null;

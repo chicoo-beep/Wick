@@ -9,6 +9,7 @@ import { Pickups } from './pickups.js';
 import { WaveManager } from './waves.js';
 import { Hud } from './hud.js';
 import { Allies } from './allies.js';
+import { sound } from './audio.js';
 
 const FIXED_DT = 1 / 120;   // physics tick
 const MAX_STEPS = 8;        // avoid spiral of death after a long stall
@@ -42,11 +43,11 @@ const allies = new Allies(scene, enemies, effects, arena.colliders);
 
 let score = 0;
 enemies.onKill = (e) => { score += e.T.score; };
-weapons.onHit = () => hud.hitMarker();
+weapons.onHit = () => { hud.hitMarker(); sound.hit(); };
 pickups.onPickup = (msg, color) => hud.toast(msg, color);
-waves.onWaveStart = (n) => hud.showBanner(`WAVE ${n}`, 2);
-waves.onBoss = () => hud.showBanner('GUNSHIP INBOUND', 3);
-waves.onWaveClear = (n, bonus) => { score += bonus; hud.showBanner(`WAVE ${n} CLEARED  +${bonus}`, 3); };
+waves.onWaveStart = (n) => { hud.showBanner(`WAVE ${n}`, 2); sound.waveStart(); };
+waves.onBoss = () => { hud.showBanner('GUNSHIP INBOUND', 3); sound.alarm(); };
+waves.onWaveClear = (n, bonus) => { score += bonus; hud.showBanner(`WAVE ${n} CLEARED  +${bonus}`, 3); sound.waveClear(); };
 
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -63,6 +64,8 @@ let state = 'menu';
 
 function restart() {
   score = 0;
+  lastHealth = 100;
+  sound.rotor(null);
   camera.fov = BASE_FOV;
   camera.updateProjectionMatrix();
   player.reset(arena.spawn, arena.spawnYaw);
@@ -75,6 +78,8 @@ function restart() {
 }
 
 function gameOver() {
+  sound.rotor(null);
+  sound.gameOver();
   state = 'gameover';
   document.getElementById('final-score').textContent = `SCORE ${score}`;
   document.getElementById('final-wave').textContent = `You reached wave ${waves.wave}`;
@@ -83,12 +88,13 @@ function gameOver() {
   document.exitPointerLock();
 }
 
-overlay.addEventListener('click', () => input.requestLock());
+overlay.addEventListener('click', () => { sound.unlock(); input.requestLock(); });
 document.getElementById('restart').addEventListener('click', () => {
   restart();
   gameoverEl.classList.add('hidden');
   overlayMsg.textContent = 'Click to play';
   overlay.classList.remove('hidden');   // stays up only if the browser refuses the lock
+  sound.unlock();
   input.requestLock();
 });
 
@@ -96,16 +102,36 @@ input.onLockChange = (locked) => {
   if (locked) {
     if (state === 'gameover') return;
     state = 'playing';
+    sound.resume();
     overlay.classList.add('hidden');
     hud.show(true);
   } else if (state === 'playing') {
     state = 'paused';
+    sound.pause();
     overlayMsg.textContent = 'Paused — click to resume';
     overlay.classList.remove('hidden');
   }
 };
 
 restart();
+
+// --- sound that depends on game state each frame ---
+let lastHealth = 100, hurtCooldown = 0, stepDist = 0;
+function updateAudio(dt) {
+  sound.setListener(camera.position, player.yaw);
+  // Hurt grunt, at most every 0.25 s.
+  hurtCooldown -= dt;
+  if (player.health < lastHealth - 0.5 && hurtCooldown <= 0) { sound.hurt(); hurtCooldown = 0.25; }
+  lastHealth = player.health;
+  // Footsteps every ~2.6 m while running on the ground.
+  if (player.onGround) {
+    stepDist += player.horizontalSpeed() * dt;
+    if (stepDist > 2.6) { stepDist = 0; sound.step(); }
+  }
+  // Gunship rotor follows the boss.
+  const boss = enemies.boss;
+  sound.rotor(boss ? boss.pos : null);
+}
 
 // --- automatic quality: if FPS stays low while playing, drop shadows and resolution ---
 let lowQuality = false, slowTime = 0;
@@ -151,6 +177,8 @@ function frame(now) {
       hud.toast(weapons.autoAim ? 'AUTO-AIM ON' : 'AUTO-AIM OFF', 0x7fe8ff);
     }
     if (KEYS.boss.some((k) => input.wasPressed(k)) && !waves.summonBoss()) hud.toast('GUNSHIP ALREADY HERE', 0xff6a3a);
+    if (KEYS.mute.some((k) => input.wasPressed(k))) hud.toast(sound.toggleMute() ? 'SOUND ON' : 'SOUND OFF', 0xffffff);
+    if (KEYS.music.some((k) => input.wasPressed(k))) hud.toast(sound.toggleMusic() ? 'MUSIC ON' : 'MUSIC OFF', 0xffffff);
     const m = input.consumeMouse();
     const sens = camera.fov / BASE_FOV;   // slower look while zoomed
     player.look(m.x * sens, m.y * sens);
@@ -194,6 +222,7 @@ function frame(now) {
     }
     effects.update(dt);
     hud.update(dt, { player, weapons, wave: waves.wave, score, boss: enemies.boss, allies });
+    updateAudio(dt);
     if (player.dead) gameOver();
   }
 

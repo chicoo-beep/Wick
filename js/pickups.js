@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PICKUP_SPOTS } from './arena.js';
 import { PLAYER_CFG } from './player.js';
+import { sound } from './audio.js';
 
 // ---------------------------------------------------------------------------
 // Pickup tuning. apply() returns a HUD message if picked up, or null if it
@@ -93,6 +94,7 @@ export class Pickups {
       const msg = it.T.apply(player, weapons);
       if (!msg) continue;
       it.timer = it.T.respawn;
+      sound.pickup(it.type);
       it.mesh.visible = false;
       if (this.onPickup) this.onPickup(msg, it.T.color);
     }

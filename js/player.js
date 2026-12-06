@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { moveAndCollide, findGroundBelow } from './physics.js';
+import { sound } from './audio.js';
 
 // Tuning — fast, snappy, Doom-style.
 export const PLAYER_CFG = {
@@ -38,6 +39,8 @@ export const KEYS = {
   robots:  ['KeyR'],   // robot drones on/off
   autoAim: ['KeyT'],   // aim assist on/off
   boss:    ['KeyB'],   // call in the helicopter gunship now
+  mute:    ['KeyM'],   // all sound on/off
+  music:   ['KeyN'],   // music on/off
   fire:    ['KeyF'],   // alternative to left mouse (handy on a touchpad)
 };
 
@@ -133,6 +136,7 @@ export class Player {
     this.jumpBuf = input.anyDown(KEYS.jump) ? C.jumpBuffer : Math.max(0, this.jumpBuf - dt);
     if (this.jumpBuf > 0 && this.coyote > 0 && this.vel.y <= 0.01) {
       this.vel.y = C.jumpSpeed;
+      sound.jump();
       this.jumpBuf = 0;
       this.coyote = 0;
     }
@@ -140,9 +144,11 @@ export class Player {
     // --- gravity + collide ---
     const wasGrounded = this.onGround;
     this.vel.y -= C.gravity * dt;
+    const fallSpeed = -this.vel.y;
     const res = moveAndCollide(this.pos, this.vel, C.radius, C.height, colliders, dt,
       { stepHeight: wasGrounded ? C.stepHeight : 0 });
     this.onGround = res.grounded;
+    if (this.onGround && !wasGrounded && fallSpeed > 6) sound.land(fallSpeed > 14);
     this.eyeOffset -= res.stepped;
 
     // Walking down a ramp or off a small ledge: snap to the ground instead of hopping.
@@ -162,6 +168,7 @@ export class Player {
 
   // Jump pad / external launch: replaces velocity, cancels ground state.
   launch(v) {
+    sound.pad();
     this.vel.copy(v);
     this.onGround = false;
     this.coyote = 0;

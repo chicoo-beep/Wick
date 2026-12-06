@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { softPuff } from './textures.js';
+import { sound } from './audio.js';
 
 // Pooled, short-lived visual effects: bullet tracers, impact puffs, explosions.
 // Everything is allocated once up front so firing never creates garbage.
@@ -120,6 +121,7 @@ export class Effects {
 
   // Big explosion: fireball, black smoke column, debris, light flash, camera shake.
   explosion(pos, radius, viewer) {
+    sound.explosion(pos, radius);
     for (let i = 0; i < 9; i++) {                  // fireball
       _p.set(pos.x + (Math.random() - 0.5) * radius * 0.5, pos.y + Math.random() * radius * 0.4,
              pos.z + (Math.random() - 0.5) * radius * 0.5);

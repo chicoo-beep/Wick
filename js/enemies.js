@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { moveAndCollide, findGroundBelow, rayAABB, raycastWorld } from './physics.js';
 import { NAV } from './arena.js';
 import { HELI, HeliSystem, createHeliMesh } from './heli.js';
+import { sound } from './audio.js';
 
 // ---------------------------------------------------------------------------
 // Enemy tuning
@@ -109,6 +110,7 @@ export class EnemyManager {
       return e;
     }
     mesh.scale.setScalar(0.05);
+    sound.spawn(pos);
     this.effects.burst(tmpA.copy(pos).setY(pos.y + 0.5), 0xff3a10, 10, 1.2, 0.25);
     this.list.push({
       type, T, mesh,
@@ -196,6 +198,7 @@ export class EnemyManager {
 
   kill(e) {
     e.dead = true;
+    if (e.type !== 'heli') sound.death(e.pos, e.type);
     if (e.type === 'heli') {
       // Gunship goes down in a chain of explosions.
       for (let i = 0; i < 4; i++) {
@@ -271,6 +274,7 @@ export class EnemyManager {
           }
         } else if (inRange && e.attackT <= 0) {
           e.windupT = T.meleeWindup;
+          sound.swing(e.pos);
         }
       } else {
         // Imp: keep distance, strafe, throw slow fireballs when it can see you.
@@ -304,7 +308,7 @@ export class EnemyManager {
           e.windupT -= dt;
           wx = 0; wz = 0;   // stands still while winding up: a readable tell
           if (e.windupT <= 0) {
-            if (e.hasLOS) this.throwFireball(e, player);
+            if (e.hasLOS) { this.throwFireball(e, player); sound.throwFire(e.pos); }
             const [a, b] = T.fireCooldown;
             e.attackT = a + Math.random() * (b - a);
           }
@@ -416,11 +420,13 @@ export class EnemyManager {
       if (pd < R + 0.4) {
         player.takeDamage(ENEMY_TYPES.imp.fireballDamage);
         this.effects.burst(f.pos, 0xff7a1a, 8, 0.5, 0.2);
+        sound.fizzle(f.pos);
         f.active = false; f.mesh.visible = false;
         continue;
       }
       if (wd < step || f.life <= 0) {
         this.effects.burst(f.pos, 0xff7a1a, 6, 0.4, 0.2);
+        sound.fizzle(f.pos);
         f.active = false; f.mesh.visible = false;
       }
     }

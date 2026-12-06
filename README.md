@@ -20,6 +20,8 @@ Plain HTML + JavaScript + [Three.js](https://threejs.org) (loaded from a CDN). N
 | Robot drones on/off | R |
 | Auto-aim on/off | T (on by default) |
 | Call the gunship now | B |
+| Sound on/off | M |
+| Music on/off | N |
 | Pause | Esc |
 
 Click the screen to start. The game locks the mouse pointer while you play; Esc releases it.
@@ -89,10 +91,19 @@ js/
 ├─ textures.js  procedural canvas textures
 ├─ pickups.js   health, armour, ammo on respawn timers   (PICKUP_TYPES)
 ├─ waves.js     wave sizes and spawning          (WAVE_CFG, waveComposition)
-└─ hud.js       HUD updates
+├─ hud.js       HUD updates
+└─ audio.js     procedural sound effects and music   (AUDIO_CFG)
 ```
 
 All tuning values are plain objects at the top of each file.
+
+## Sound
+
+All sound effects and the music loop are synthesised at runtime with the Web Audio API (`js/audio.js`),
+so there are no audio files to download. Sounds in the world are panned and fade with distance.
+Volumes and tempo are in `AUDIO_CFG`. Browsers only allow audio after a click, so sound starts when you
+click to play. To use recorded sounds later (e.g. a Kenney audio pack), replace the body of a method in
+`audio.js` with playback of a decoded file.
 
 ## Swapping in Kenney.nl models later
 

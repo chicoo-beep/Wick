@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { raycastWorld, bounceMove } from './physics.js';
 import { MOOD } from './arena.js';
 import { KEYS } from './player.js';
+import { sound } from './audio.js';
 
 // ---------------------------------------------------------------------------
 // Weapon tuning. Keys 1-7 select; mouse wheel cycles.
@@ -241,6 +242,7 @@ export class Weapons {
     this.models[i].visible = true;
     this.switchT = SWITCH_TIME;
     this.spin = 0;
+    sound.switchWeapon();
     this.cooldown = Math.max(this.cooldown, SWITCH_TIME * 0.6);
   }
 
@@ -272,6 +274,7 @@ export class Weapons {
 
     // Minigun spins up before it fires, and spins down when you let go.
     if (w.spinUp) {
+      if (wantsFire && hasAmmo && this.spin === 0) sound.spinUp();
       this.spin = wantsFire && hasAmmo ? Math.min(1, this.spin + dt / w.spinUp) : Math.max(0, this.spin - dt / 0.8);
       const barrels = this.models[this.current].userData.barrels;
       if (barrels) barrels.rotation.z += this.spin * dt * 40;
@@ -291,6 +294,7 @@ export class Weapons {
     if (w.startAmmo !== Infinity && !this.infiniteAmmo) this.ammo[this.current]--;
     this.kick = w.recoil;
     this.flashT = 0.05;
+    sound.shot(w.id);
 
     const cam = this.camera;
     cam.getWorldDirection(_fwd);

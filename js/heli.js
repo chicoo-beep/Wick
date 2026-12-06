@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { raycastWorld } from './physics.js';
+import { sound } from './audio.js';
 
 // ---------------------------------------------------------------------------
 // Helicopter gunship boss. It lives in the enemy list (so every weapon, splash,
@@ -116,6 +117,7 @@ export class HeliSystem {
     m.mesh.lookAt(_a.copy(m.pos).sub(m.vel));   // nose (glow) points along velocity
     m.life = 5;
     m.active = true;
+    sound.missile(from);
     m.mesh.visible = true;
   }
 
@@ -258,6 +260,7 @@ export class HeliSystem {
     }
     _b.copy(_a).addScaledVector(_d, end);
     this.effects.tracer(_a, _b, 0.05);
+    sound.heliGun(_a);
     if (end === wd && wd < G.range) this.effects.puff(_b, 0xc8c0b0, 0.14);
   }
 }
