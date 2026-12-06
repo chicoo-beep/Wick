@@ -16,6 +16,10 @@ Plain HTML + JavaScript + [Three.js](https://threejs.org) (loaded from a CDN). N
 | Zoom (sniper rifle) | Right mouse button or Z |
 | Switch weapon | 1–7 (see below), or mouse wheel |
 | God mode | G (no damage + unlimited ammo; press again to turn off) |
+| Drop a sentry gun | Q (max 2, each lasts 25 s, 15 s recharge) |
+| Robot drones on/off | R |
+| Auto-aim on/off | T (on by default) |
+| Call the gunship now | B |
 | Pause | Esc |
 
 Click the screen to start. The game locks the mouse pointer while you play; Esc releases it.
@@ -26,6 +30,11 @@ Click the screen to start. The game locks the mouse pointer while you play; Esc 
 - **Grunts** (dark red) run at you and hit hard up close.
 - **Imps** (orange, yellow eyes) keep their distance and throw slow fireballs. They stop and glow just before
   they throw: strafe to dodge.
+- Every **5th wave** a **helicopter gunship** joins: it circles the yard, strafes you with machine-gun
+  bursts and fires missile pairs at where you stand. Keep moving, use cover, and bring rockets or the sniper.
+  It comes back tougher each time.
+- Two **robot drones** hover at your shoulders and shoot whatever they can see. **Sentry guns** (Q) aim and
+  fire on their own. **Auto-aim** bends your shots toward the enemy nearest the crosshair.
 - The green **jump pads** launch you onto the balconies. Grunts use the ramps to follow you.
 - **Pickups** respawn on a timer: green cross = health, blue crystal = armour, yellow box = shells,
   green crate = ammo for rifle / minigun / sniper / grenades, red tubes = rockets (on the centre block).
@@ -75,6 +84,9 @@ js/
 ├─ effects.js   pooled tracers, puffs, explosions
 ├─ weapons.js   pistol, shotgun, rocket launcher, first-person gun   (WEAPONS)
 ├─ enemies.js   grunt and imp AI, fireballs      (ENEMY_TYPES)
+├─ heli.js      helicopter gunship boss: model, flight, gun, missiles   (HELI)
+├─ allies.js    robot drones and sentry guns     (ALLY_CFG)
+├─ textures.js  procedural canvas textures
 ├─ pickups.js   health, armour, ammo on respawn timers   (PICKUP_TYPES)
 ├─ waves.js     wave sizes and spawning          (WAVE_CFG, waveComposition)
 └─ hud.js       HUD updates
@@ -90,6 +102,8 @@ Each kind of object is built by one small factory function. Replace its body to 
 | What | Function |
 |---|---|
 | Enemies | `createMesh(type)` in `js/enemies.js` (origin at the feet, facing +z) |
+| Gunship | `createHeliMesh()` in `js/heli.js` |
+| Robots / sentries | `createDroneMesh()` / `createSentryMesh()` in `js/allies.js` |
 | First-person guns | `createViewModel(id)` in `js/weapons.js` |
 | Pickups | `createMesh(type)` in `js/pickups.js` |
 | Arena boxes | `addBox()` / `addRamp()` in `js/arena.js` (collision boxes stay the same) |

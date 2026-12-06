@@ -162,6 +162,7 @@ export class Weapons {
     this.colliders = colliders;
     this.onHit = null;        // called when a shot damages an enemy (HUD hit marker)
     this.infiniteAmmo = false; // god mode
+    this.autoAim = true;       // aim assist: snap shots to the enemy nearest the crosshair
 
     // Gun is drawn in its own scene on top of the world, so it never clips walls.
     this.viewScene = new THREE.Scene();
@@ -296,6 +297,12 @@ export class Weapons {
     _right.crossVectors(_fwd, cam.up).normalize();
     _up.crossVectors(_right, _fwd).normalize();
     _origin.copy(cam.position);
+    // Aim assist: bend the shot toward the enemy closest to the crosshair (within ~11°).
+    if (this.autoAim && !this.zoomed && this.enemies.aimTarget(_origin, _fwd, 0.19, this.colliders, _p)) {
+      _fwd.subVectors(_p, _origin).normalize();
+      _right.crossVectors(_fwd, cam.up).normalize();
+      _up.crossVectors(_right, _fwd).normalize();
+    }
     _muzzle.copy(_origin).addScaledVector(_fwd, 0.7).addScaledVector(_right, 0.2).addScaledVector(_up, -0.17);
     if (this.zoomed) _muzzle.copy(_origin).addScaledVector(_up, -0.1);
 

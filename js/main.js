@@ -8,6 +8,7 @@ import { Weapons } from './weapons.js';
 import { Pickups } from './pickups.js';
 import { WaveManager } from './waves.js';
 import { Hud } from './hud.js';
+import { Allies } from './allies.js';
 
 const FIXED_DT = 1 / 120;   // physics tick
 const MAX_STEPS = 8;        // avoid spiral of death after a long stall
@@ -37,12 +38,14 @@ const weapons = new Weapons({ scene, camera, enemies, effects, colliders: arena.
 const pickups = new Pickups(scene);
 const waves = new WaveManager(enemies);
 const hud = new Hud();
+const allies = new Allies(scene, enemies, effects, arena.colliders);
 
 let score = 0;
 enemies.onKill = (e) => { score += e.T.score; };
 weapons.onHit = () => hud.hitMarker();
 pickups.onPickup = (msg, color) => hud.toast(msg, color);
 waves.onWaveStart = (n) => hud.showBanner(`WAVE ${n}`, 2);
+waves.onBoss = () => hud.showBanner('GUNSHIP INBOUND', 3);
 waves.onWaveClear = (n, bonus) => { score += bonus; hud.showBanner(`WAVE ${n} CLEARED  +${bonus}`, 3); };
 
 addEventListener('resize', () => {
@@ -68,6 +71,7 @@ function restart() {
   weapons.reset();
   pickups.reset();
   waves.reset();
+  allies.reset();
 }
 
 function gameOver() {
@@ -135,6 +139,18 @@ function frame(now) {
       weapons.infiniteAmmo = player.god;
       hud.toast(player.god ? 'GOD MODE ON' : 'GOD MODE OFF', 0xf2b705);
     }
+    if (KEYS.sentry.some((k) => input.wasPressed(k))) {
+      if (!allies.deploySentry(player)) hud.toast(`SENTRY RECHARGING ${Math.ceil(allies.sentryCooldown)}s`, 0x7fe8ff);
+    }
+    if (KEYS.robots.some((k) => input.wasPressed(k))) {
+      allies.setRobots(!allies.robotsOn);
+      hud.toast(allies.robotsOn ? 'ROBOTS ON' : 'ROBOTS OFF', 0x7fe8ff);
+    }
+    if (KEYS.autoAim.some((k) => input.wasPressed(k))) {
+      weapons.autoAim = !weapons.autoAim;
+      hud.toast(weapons.autoAim ? 'AUTO-AIM ON' : 'AUTO-AIM OFF', 0x7fe8ff);
+    }
+    if (KEYS.boss.some((k) => input.wasPressed(k)) && !waves.summonBoss()) hud.toast('GUNSHIP ALREADY HERE', 0xff6a3a);
     const m = input.consumeMouse();
     const sens = camera.fov / BASE_FOV;   // slower look while zoomed
     player.look(m.x * sens, m.y * sens);
@@ -145,6 +161,7 @@ function frame(now) {
       player.update(FIXED_DT, input, arena.colliders);
       arena.checkJumpPads(player, FIXED_DT);
       enemies.update(FIXED_DT, player, arena.colliders);
+      allies.update(FIXED_DT, player, (performance.now() / 1000));
       weapons.tick(FIXED_DT);
       pickups.update(FIXED_DT, player, weapons);
       waves.update(FIXED_DT, player);
@@ -176,7 +193,7 @@ function frame(now) {
       camera.updateProjectionMatrix();
     }
     effects.update(dt);
-    hud.update(dt, { player, weapons, wave: waves.wave, score });
+    hud.update(dt, { player, weapons, wave: waves.wave, score, boss: enemies.boss, allies });
     if (player.dead) gameOver();
   }
 

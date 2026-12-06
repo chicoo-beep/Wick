@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { moveAndCollide, findGroundBelow, rayAABB, raycastWorld } from './physics.js';
 import { NAV } from './arena.js';
+import { HELI, HeliSystem, createHeliMesh } from './heli.js';
 
 // ---------------------------------------------------------------------------
 // Enemy tuning
 // ---------------------------------------------------------------------------
 export const ENEMY_TYPES = {
+  heli: HELI,   // boss: see heli.js
   grunt: {
     hp: 60, speed: 8, accel: 40, radius: 0.45, height: 1.9, score: 100,
     color: 0x4b5320, gearColor: 0x2b2f24, eyeColor: 0xff2a10,   // olive assault trooper, red visor
@@ -33,6 +35,7 @@ const gearMats = {};
 const visorMats = {};
 
 export function createMesh(type) {
+  if (type === 'heli') return createHeliMesh();
   const T = ENEMY_TYPES[type];
   const g = new THREE.Group();
   const r = T.radius;
@@ -66,6 +69,7 @@ export class EnemyManager {
     this.effects = effects;
     this.list = [];
     this.onKill = null;
+    this.heli = new HeliSystem(scene, effects);
 
     // Fireball pool
     const fbGeo = new THREE.SphereGeometry(ENEMY_TYPES.imp.fireballRadius, 12, 8);
@@ -85,13 +89,26 @@ export class EnemyManager {
   }
 
   get alive() { return this.list.length; }
+  get boss() { return this.list.find((e) => e.type === 'heli') || null; }
 
-  spawn(type, pos) {
+  spawn(type, pos, opts = {}) {
     const T = ENEMY_TYPES[type];
     const mesh = createMesh(type);
     mesh.position.copy(pos);
-    mesh.scale.setScalar(0.05);
     this.scene.add(mesh);
+    if (type === 'heli') {
+      // Gunship flies in from outside the arena: no spawn-in effect.
+      const e = {
+        type, T, mesh, pos: mesh.position, vel: new THREE.Vector3(),
+        hp: opts.hp || T.hp, maxHp: opts.hp || T.hp, dead: false, spawnT: 0, flash: 0, age: 0,
+        mode: 'orbit', modeT: 9, theta: Math.atan2(pos.z, pos.x), orbitDir: Math.random() < 0.5 ? -1 : 1,
+        yaw: Math.atan2(-pos.x, -pos.z), losT: 0, hasLOS: false,
+        gunT: 3, burstLeft: 0, shotT: 0, missileT: 5,
+      };
+      this.list.push(e);
+      return e;
+    }
+    mesh.scale.setScalar(0.05);
     this.effects.burst(tmpA.copy(pos).setY(pos.y + 0.5), 0xff3a10, 10, 1.2, 0.25);
     this.list.push({
       type, T, mesh,
@@ -110,6 +127,7 @@ export class EnemyManager {
     for (const e of this.list) this.disposeEnemy(e);
     this.list.length = 0;
     for (const f of this.fireballs) { f.active = false; f.mesh.visible = false; }
+    this.heli.clear();
   }
 
   disposeEnemy(e) {
@@ -178,6 +196,13 @@ export class EnemyManager {
 
   kill(e) {
     e.dead = true;
+    if (e.type === 'heli') {
+      // Gunship goes down in a chain of explosions.
+      for (let i = 0; i < 4; i++) {
+        tmpA.set(e.pos.x + (Math.random() - 0.5) * 4, e.pos.y + Math.random() * 2, e.pos.z + (Math.random() - 0.5) * 6);
+        this.effects.explosion(tmpA, 6, this.viewer);
+      }
+    }
     this.effects.burst(tmpA.copy(e.pos).setY(e.pos.y + e.T.height * 0.5), e.T.color, 14, 1.0, 0.3);
     this.effects.burst(tmpA, 0xff2200, 6, 0.8, 0.2);
     this.disposeEnemy(e);
@@ -210,8 +235,15 @@ export class EnemyManager {
 
   update(dt, player, colliders) {
     const pp = player.pos;
+    this.viewer = player.pos;
     for (const e of this.list) {
       const T = e.T;
+      if (e.type === 'heli') {
+        this.heli.updateHeli(e, dt, player, colliders);
+        e.flash = Math.max(0, e.flash - dt);
+        e.mesh.userData.bodyMat.emissive.setRGB(e.flash > 0 ? 0.8 : 0, e.flash > 0 ? 0.8 : 0, e.flash > 0 ? 0.8 : 0);
+        continue;
+      }
 
       // Spawn-in: grow from nothing, harmless meanwhile.
       if (e.spawnT > 0) {
@@ -344,6 +376,27 @@ export class EnemyManager {
     }
 
     this.updateFireballs(dt, player, colliders);
+    this.heli.update(dt, player, colliders);
+  }
+
+  // Auto-aim helper: the enemy closest to the aim direction (within maxAngle
+  // radians) that is in clear view. Returns an aim point or null.
+  aimTarget(o, fwd, maxAngle, colliders, out) {
+    let best = null, bestAng = maxAngle;
+    for (const e of this.list) {
+      if (e.spawnT > 0) continue;
+      tmpA.set(e.pos.x, e.pos.y + e.T.height * (e.type === 'heli' ? 0.5 : 0.6), e.pos.z);
+      const v = tmpB.subVectors(tmpA, o);
+      const dist = v.length();
+      if (dist < 0.5 || dist > 120) continue;
+      v.divideScalar(dist);
+      const ang = Math.acos(Math.min(1, v.dot(fwd)));
+      if (ang >= bestAng) continue;
+      if (raycastWorld(o, v, dist, colliders) < dist - 0.5) continue;
+      bestAng = ang;
+      best = out.copy(tmpA);
+    }
+    return best;
   }
 
   updateFireballs(dt, player, colliders) {

@@ -34,6 +34,10 @@ export const KEYS = {
   jump:    ['Space'],
   zoom:    ['KeyZ'],   // alternative to right mouse (sniper scope)
   god:     ['KeyG'],   // toggle god mode
+  sentry:  ['KeyQ'],   // drop a sentry gun
+  robots:  ['KeyR'],   // robot drones on/off
+  autoAim: ['KeyT'],   // aim assist on/off
+  boss:    ['KeyB'],   // call in the helicopter gunship now
   fire:    ['KeyF'],   // alternative to left mouse (handy on a touchpad)
 };
 
